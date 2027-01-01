@@ -45,3 +45,9 @@ next-env.d.ts
 src-tauri/target/
 src-tauri/resources/
 frontend-dist/
+
+# native builds
+gamevault-cpp/build/
+gamevault-cpp/dist/
+gamevault-cpp/third_party/
+gamevault-rs/target/

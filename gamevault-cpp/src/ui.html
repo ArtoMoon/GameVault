@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GameVault</title>
+<style>
+  :root {
+    --bg: #08090d;
+    --sidebar: #0b0c12;
+    --card: #11131b;
+    --card-2: #151823;
+    --card-hover: #181c28;
+    --elevated: #1c2030;
+    --input: #0c0e14;
+    --border: rgba(255,255,255,0.072);
+    --border-hover: rgba(255,255,255,0.14);
+    --specular: inset 0 1px 0 rgba(255,255,255,0.06);
+    --text: #f1f3f9;
+    --text-2: #9ba2b8;
+    --muted: #646b82;
+    --accent: #6366f1;
+    --accent-2: #818cf8;
+    --ambient: rgba(99, 102, 241, 0.14);
+    --green: #34d399;
+    --green-bg: rgba(52,211,153,0.11);
+    --green-bd: rgba(52,211,153,0.26);
+    --red: #fb7185;
+    --red-bg: rgba(251,113,133,0.11);
+    --red-bd: rgba(251,113,133,0.26);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251,191,36,0.11);
+    --amber-bd: rgba(251,191,36,0.26);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96,165,250,0.11);
+    --blue-bd: rgba(96,165,250,0.26);
+    --purple: #c084fc;
+    --purple-bg: rgba(192,132,252,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI Variable', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-size: 13px; line-height: 1.45; overflow: hidden;
+    -webkit-font-smoothing: antialiased; user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+  input, select, textarea, code { user-select: text; font-family: inherit; }
+  .mono { font-family: 'Cascadia Code', 'Consolas', monospace; font-variant-numeric: tabular-nums; }
+  .app { display: flex; height: 100vh; width: 100vw; position: relative; }
+
+  /* Subtle ambient glow layer */
+  .ambient-glow {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(880px 360px at 58% -110px, var(--ambient), transparent 72%),
+      radial-gradient(500px 260px at 15% 105%, rgba(56,189,248,0.05), transparent 70%);
+    transition: background 0.4s ease;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    position: relative; z-index: 2; width: 242px; flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(14,16,23,0.96), rgba(10,11,16,0.98));
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 16px 12px 12px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 11px; padding: 2px 8px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand-mark {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(99,102,241,0.22), rgba(56,189,248,0.16));
+    border: 1px solid rgba(129,140,248,0.35);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 20px -6px rgba(99,102,241,0.55), var(--specular);
+  }
+  .brand-title { font-weight: 750; font-size: 15px; color: #fff; letter-spacing: -0.025em; }
+  .brand-title span {
+    background: linear-gradient(120deg, #a5b4fc, #67e8f9);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand-sub { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 1px; }
+
+  .nav-scroll { flex: 1; overflow-y: auto; padding: 16px 0; display: flex; flex-direction: column; gap: 20px; }
+  .nav-label { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 0 10px 7px; }
+  .nav-list { display: flex; flex-direction: column; gap: 3px; }
+  .nav-item {
+    position: relative; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--text-2); cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: all .15s ease; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  .nav-item.active {
+    background: linear-gradient(90deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025));
+    border-color: rgba(255,255,255,0.09); color: #fff;
+    box-shadow: var(--specular);
+  }
+  .nav-item.active::before {
+    content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
+    border-radius: 0 3px 3px 0; background: var(--item-accent, var(--accent));
+    box-shadow: 0 0 10px var(--item-accent, var(--accent));
+  }
+  .nav-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .nav-icon {
+    width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.04); color: var(--item-accent, var(--text-2));
+    transition: all .15s;
+  }
+  .nav-item.active .nav-icon { background: color-mix(in srgb, var(--item-accent, #6366f1) 18%, transparent); color: var(--item-accent, #a5b4fc); }
+  .nav-left span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-badge {
+    font-size: 11px; color: var(--muted); padding: 1px 7px; border-radius: 99px;
+    background: rgba(255,255,255,0.04); font-family: 'Cascadia Code','Consolas',monospace;
+  }
+  .nav-item.active .nav-badge { background: rgba(255,255,255,0.09); color: #fff; }
+
+  .sidebar-footer { border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .footer-row { display: flex; align-items: center; justify-content: space-between; padding: 3px 8px; font-size: 11px; color: var(--muted); }
+  .db-pill { display: flex; align-items: center; gap: 6px; }
+  .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .lang-switch { display: flex; background: var(--input); border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .lang-btn { border: none; background: transparent; color: var(--muted); font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 5px; cursor: pointer; transition: all .15s; }
+  .lang-btn.active { background: var(--elevated); color: #fff; }
+
+  /* Main Canvas */
+  .main { position: relative; z-index: 1; flex: 1; overflow-y: auto; padding: 28px 34px 40px; }
+  .container { max-width: 1120px; margin: 0 auto; animation: fadeUp .2s cubic-bezier(0.22,1,0.36,1); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spin { animation: spin .75s linear infinite; }
+
+  /* Page Header */
+  .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; flex-wrap: wrap; }
+  .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-2); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .page-title { font-size: 24px; font-weight: 750; color: #fff; letter-spacing: -0.03em; line-height: 1.15; }
+  .page-sub { font-size: 12.5px; color: var(--text-2); margin-top: 4px; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 34px; padding: 0 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: all .15s ease; border: 1px solid transparent; white-space: nowrap;
+  }
+  .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #fff; border-color: rgba(255,255,255,0.14);
+    box-shadow: 0 6px 18px -6px rgba(99,102,241,0.65), var(--specular);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.1); box-shadow: 0 8px 22px -6px rgba(99,102,241,0.85), var(--specular); }
+  .btn-secondary { background: rgba(255,255,255,0.045); color: var(--text); border-color: var(--border); box-shadow: var(--specular); }
+  .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.085); border-color: var(--border-hover); color: #fff; }
+  .btn-danger { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+  .btn-danger:hover:not(:disabled) { background: rgba(251,113,133,0.22); color: #fff; }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 11.5px; border-radius: 7px; gap: 5px; }
+  .btn-icon { width: 34px; padding: 0; }
+  .btn-icon-sm { width: 28px; height: 28px; padding: 0; border-radius: 7px; }
+
+  /* Cards & KPI */
+  .card {
+    background: linear-gradient(180deg, rgba(21,24,35,0.85), rgba(15,17,25,0.92));
+    border: 1px solid var(--border); border-radius: 13px; padding: 18px;
+    box-shadow: var(--specular), 0 10px 28px -16px rgba(0,0,0,0.75);
+  }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi {
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(22,25,36,0.9), rgba(15,17,25,0.92));
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    box-shadow: var(--specular); transition: border-color .15s, transform .15s;
+  }
+  .kpi:hover { border-color: var(--border-hover); }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; }
+  .kpi-label { font-size: 11.5px; color: var(--text-2); font-weight: 500; }
+  .kpi-ico {
+    width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+  }
+  .kpi-ico svg { width: 14px; height: 14px; }
+  .kpi-val { font-size: 24px; font-weight: 750; margin-top: 6px; letter-spacing: -0.03em; line-height: 1.1; }
+  .kpi-foot { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* Toolbar */
+  .toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .filter-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .filter-select {
+    height: 31px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 500;
+    background: var(--input); color: var(--text); border: 1px solid var(--border); outline: none; cursor: pointer;
+  }
+  .filter-select:focus { border-color: var(--accent); }
+  .filter-select option { background: #141722; color: var(--text); }
+  .region-chip {
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px;
+    border-radius: 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    background: var(--input); color: var(--text-2); border: 1px solid var(--border); transition: all .14s;
+  }
+  .region-chip:hover { color: #fff; border-color: var(--border-hover); }
+  .region-chip.active { background: var(--elevated); color: #fff; border-color: var(--accent); box-shadow: 0 0 0 1px rgba(99,102,241,0.35); }
+  .region-chip span { font-size: 10.5px; color: var(--muted); font-family: 'Cascadia Code','Consolas',monospace; }
+  .region-chip.active span { color: #a5b4fc; }
+  .search-wrap { position: relative; width: 320px; }
+  .search-wrap svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--muted); pointer-events: none; }
+  .kbd {
+    position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; pointer-events: none;
+  }
+  .input, .select, .textarea {
+    width: 100%; background: var(--input); border: 1px solid var(--border); border-radius: 9px;
+    color: var(--text); font-size: 12.5px; padding: 0 12px; height: 35px; outline: none; transition: all .15s;
+  }
+  .search-wrap .input { padding-left: 34px; padding-right: 50px; }
+  .textarea { height: auto; padding: 9px 12px; resize: vertical; min-height: 70px; }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(99,102,241,0.16); }
+  .select option { background: #141722; color: var(--text); }
+
+  .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .segmented { display: inline-flex; background: var(--input); border: 1px solid var(--border); border-radius: 9px; padding: 3px; gap: 2px; }
+  .seg-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: none; background: transparent; color: var(--text-2); font-size: 12px; font-weight: 600;
+    padding: 5px 11px; border-radius: 6px; cursor: pointer; transition: all .14s;
+  }
+  .seg-btn svg { width: 13px; height: 13px; }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active { background: var(--elevated); color: #fff; box-shadow: var(--specular), 0 2px 6px rgba(0,0,0,0.4); }
+
+  /* Avatar with real portrait + level badge */
+  .avatar-wrap { position: relative; flex-shrink: 0; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 11px; background: var(--elevated);
+    border: 1.5px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center;
+    font-weight: 750; font-size: 13px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lvl-chip {
+    position: absolute; bottom: -5px; right: -5px;
+    background: #0b0d14; border: 1px solid rgba(255,255,255,0.16); color: #e2e6f3;
+    font-size: 9.5px; font-weight: 700; padding: 0 5px; height: 16px; line-height: 15px;
+    border-radius: 99px; font-family: 'Cascadia Code','Consolas',monospace;
+  }
+
+  /* Grid Cards View */
+  .cards-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+  .acc-card {
+    position: relative; display: flex; flex-direction: column; gap: 13px;
+    background: linear-gradient(180deg, rgba(22,25,36,0.92), rgba(14,16,24,0.96));
+    border: 1px solid var(--border); border-radius: 14px; padding: 15px;
+    box-shadow: var(--specular), 0 8px 24px -14px rgba(0,0,0,0.75);
+    cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    overflow: hidden;
+  }
+  .acc-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--card-accent, #6366f1), transparent 82%);
+    opacity: 0.65; transition: opacity .16s;
+  }
+  .acc-card:hover {
+    transform: translateY(-2px); border-color: var(--border-hover);
+    box-shadow: var(--specular), 0 18px 34px -14px rgba(0,0,0,0.85);
+  }
+  .acc-card:hover::before { opacity: 1; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .card-identity { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .card-body { display: flex; flex-direction: column; gap: 7px; min-height: 44px; justify-content: center; }
+  .rank-line { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+  .rank-emblem {
+    display: block; object-fit: contain; flex-shrink: 0;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.65));
+  }
+  .rank-emblem-empty {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    border-radius: 9px; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .guild-tag {
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: rgba(192,132,252,0.14); color: #d8b4fe; border: 1px solid rgba(192,132,252,0.28);
+    letter-spacing: 0.01em;
+  }
+  .rank-text { font-size: 12.5px; font-weight: 700; letter-spacing: -0.01em; }
+  .wl-bar { height: 4px; background: rgba(255,255,255,0.06); border-radius: 99px; overflow: hidden; margin-top: 2px; }
+  .wl-fill { height: 100%; border-radius: 99px; }
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.055);
+  }
+  .game-chip {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600;
+    color: var(--text-2); background: rgba(255,255,255,0.04); padding: 3px 8px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+
+  /* List Table View */
+  .table-head, .acc-row {
+    display: grid; grid-template-columns: 2.2fr 1.15fr 1.65fr 0.85fr 1.1fr;
+    align-items: center; gap: 12px; padding: 0 16px;
+  }
+  .table-head { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding-bottom: 9px; }
+  .acc-list { display: flex; flex-direction: column; gap: 7px; }
+  .acc-row {
+    background: linear-gradient(180deg, rgba(21,24,35,0.86), rgba(15,17,25,0.92));
+    border: 1px solid var(--border); border-radius: 11px; padding-top: 11px; padding-bottom: 11px;
+    cursor: pointer; transition: all .14s ease; box-shadow: var(--specular);
+  }
+  .acc-row:hover { background: var(--card-hover); border-color: var(--border-hover); transform: translateX(2px); }
+
+  .acc-name { font-weight: 650; font-size: 13.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .acc-tag { color: var(--muted); font-weight: 500; font-size: 11.5px; margin-left: 3px; }
+  .acc-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Status Pills */
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+    border-radius: 99px; font-size: 11px; font-weight: 600; width: fit-content; border: 1px solid transparent;
+    flex-shrink: 0;
+  }
+  .pill-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .pill-active { background: var(--green-bg); color: var(--green); border-color: var(--green-bd); }
+  .pill-available { background: var(--blue-bg); color: var(--blue); border-color: var(--blue-bd); }
+  .pill-archived { background: rgba(255,255,255,0.05); color: var(--text-2); border-color: var(--border); }
+  .pill-level { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-bd); }
+  .pill-error { background: var(--red-bg); color: var(--red); border-color: var(--red-bd); }
+
+  /* Account Detail Hero */
+  .detail-hero {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    background: linear-gradient(135deg, rgba(24,27,40,0.95), rgba(14,16,24,0.96));
+    border: 1px solid var(--border); border-radius: 15px; padding: 18px 20px; margin-bottom: 18px;
+    box-shadow: var(--specular), 0 14px 34px -18px rgba(0,0,0,0.8);
+  }
+  .detail-hero::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(460px 180px at 12% 0%, var(--hero-glow, rgba(99,102,241,0.18)), transparent 75%);
+  }
+  .detail-hero > * { position: relative; z-index: 1; }
+  .detail-grid { display: grid; grid-template-columns: 325px 1fr; gap: 18px; align-items: start; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field-label { font-size: 11px; font-weight: 600; color: var(--text-2); }
+  .form-stack { display: flex; flex-direction: column; gap: 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .stat-row { display: grid; grid-template-columns: 1.45fr 0.85fr 1fr; gap: 12px; margin-bottom: 14px; }
+  .stat-box {
+    background: linear-gradient(180deg, rgba(21,24,35,0.9), rgba(14,16,24,0.95));
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px 15px; box-shadow: var(--specular);
+    min-width: 0;
+  }
+  .stat-box .v { font-size: 15.5px; font-weight: 750; margin-top: 4px; color: #fff; letter-spacing: -0.02em; white-space: nowrap; }
+  .stat-box .s { font-size: 11px; color: var(--text-2); margin-top: 3px; white-space: nowrap; }
+  .region-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
+    border-radius: 7px; font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+    border: 1px solid transparent; flex-shrink: 0;
+  }
+
+  .match-card {
+    background: linear-gradient(180deg, rgba(21,24,35,0.9), rgba(14,16,24,0.95));
+    border: 1px solid var(--border); border-radius: 13px; overflow: hidden; box-shadow: var(--specular);
+  }
+  .match-head { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-bottom: 1px solid var(--border); }
+  .match-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 11px 16px; border-bottom: 1px solid rgba(255,255,255,0.045); border-left: 3px solid transparent;
+    transition: background .14s;
+  }
+  .match-row:last-child { border-bottom: none; }
+  .match-row.win { border-left-color: var(--green); background: linear-gradient(90deg, rgba(52,211,153,0.055), transparent 45%); }
+  .match-row.loss { border-left-color: var(--red); background: linear-gradient(90deg, rgba(251,113,133,0.055), transparent 45%); }
+  .match-row:hover { background: rgba(255,255,255,0.03); }
+  .champ-badge {
+    width: 36px; height: 36px; border-radius: 9px; background: var(--elevated);
+    border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--text); overflow: hidden; flex-shrink: 0;
+  }
+  .champ-badge img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Switch */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--border); }
+  .switch {
+    width: 38px; height: 21px; border-radius: 99px; background: rgba(255,255,255,0.12);
+    border: none; padding: 2.5px; cursor: pointer; display: flex; align-items: center; transition: background .16s;
+  }
+  .switch.on { background: var(--accent); box-shadow: 0 0 12px rgba(99,102,241,0.5); }
+  .switch span { width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .16s; }
+  .switch.on span { transform: translateX(17px); }
+
+  /* Cases */
+  .case-table { width: 100%; border-collapse: collapse; }
+  .case-table th {
+    text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.09em;
+    color: var(--muted); padding: 12px 16px; border-bottom: 1px solid var(--border);
+  }
+  .case-table td { padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.045); }
+  .case-table tr:last-child td { border-bottom: none; }
+  .progress-track { height: 7px; background: var(--input); border-radius: 99px; overflow: hidden; margin-top: 9px; border: 1px solid var(--border); }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #10b981, #34d399); border-radius: 99px; transition: width .25s; }
+
+  /* Modal & Toast */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(4,5,9,0.75); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 440px; background: linear-gradient(180deg, #171a26, #11131c);
+    border: 1px solid var(--border-hover); border-radius: 16px; padding: 22px;
+    box-shadow: var(--specular), 0 28px 70px rgba(0,0,0,0.75);
+  }
+  .toast {
+    position: fixed; right: 24px; bottom: 24px; z-index: 80;
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--border); opacity: 0; transform: translateY(10px);
+    pointer-events: none; transition: all .2s cubic-bezier(0.22,1,0.36,1);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.55);
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.ok { background: #0e261f; color: var(--green); border-color: var(--green-bd); }
+  .toast.err { background: #2c131a; color: var(--red); border-color: var(--red-bd); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.09); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.18); }
+
+  @media (max-width: 1060px) { .cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    .detail-grid { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="ambient-glow" id="ambient"></div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 23C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="url(#gv_grad)" stroke-width="1.9" fill="rgba(99,102,241,0.16)"/>
+          <path d="M9.5 12L11.3 13.8L15 10" stroke="#e0e7ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="gv_grad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#a5b4fc"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Game<span>Vault</span></div>
+        <div class="brand-sub">C++20 Native</div>
+      </div>
+    </div>
+
+    <div class="nav-scroll">
+      <div>
+        <div class="nav-label" id="lbl-general">GENEL</div>
+        <div class="nav-list">
+          <button class="nav-item active" id="nav-accounts" style="--item-accent:#818cf8" onclick="go('accounts','')">
+            <span class="nav-left">
+              <span class="nav-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+              <span id="txt-accounts">Hesaplar</span>
+            </span>
+            <span class="nav-badge" id="cnt-all">0</span>
+          </button>
+          <button class="nav-item" id="nav-cases" style="--item-accent:#fbbf24" onclick="go('cases','')">
+            <span class="nav-left">
+              <span class="nav-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+              <span id="txt-cases">Kasa Merkezi</span>
+            </span>
+            <span class="nav-badge" id="cnt-cases" style="color:var(--amber)">0/0</span>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label" id="lbl-platforms">PLATFORMLAR</div>
+        <div class="nav-list" id="platform-nav"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="nav-item" id="nav-settings" style="--item-accent:#94a3b8" onclick="go('settings','')">
+        <span class="nav-left">
+          <span class="nav-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          <span id="txt-settings">Ayarlar & API</span>
+        </span>
+      </button>
+      <div class="footer-row">
+        <span class="db-pill"><span class="live-dot"></span><span id="txt-db">JSON Aktif</span></span>
+        <div class="lang-switch">
+          <button class="lang-btn active" id="lang-tr" onclick="setLang('tr')">TR</button>
+          <button class="lang-btn" id="lang-en" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="container" id="view-root"></div>
+  </main>
+</div>
+
+<!-- Add Account Modal -->
+<div class="modal-bg" id="add-modal" onclick="if(event.target===this)closeAddModal()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-size:15.5px;font-weight:700;color:#fff">Yeni Hesap Ekle</div>
+      <button class="btn btn-secondary btn-icon-sm" onclick="closeAddModal()">×</button>
+    </div>
+    <div class="form-stack">
+      <div class="field">
+        <label class="field-label">Riot ID / Hesap Adı</label>
+        <input class="input" id="m-riotid" placeholder="ör. ArtoPlace#EUW">
+      </div>
+      <div class="field">
+        <label class="field-label">Giriş Kullanıcı Adı (isteğe bağlı)</label>
+        <input class="input" id="m-user" placeholder="login_username">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label">Oyun</label>
+          <select class="select" id="m-game">
+            <option value="lol">League of Legends</option>
+            <option value="valorant">Valorant</option>
+            <option value="tft">Teamfight Tactics</option>
+            <option value="cs2">Counter-Strike 2</option>
+            <option value="albion">Albion Online</option>
+            <option value="dota2">Dota 2</option>
+            <option value="other">Diğer</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">Bölge</label>
+          <select class="select" id="m-platform">
+            <option value="TR1">TR1</option><option value="EUW1">EUW1</option><option value="EUN1">EUN1</option>
+            <option value="NA1">NA1</option><option value="KR">KR</option><option value="BR1">BR1</option>
+            <option value="EUROPE">Europe (Albion)</option><option value="AMERICAS">Americas</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label">Derece</label>
+          <input class="input mono" id="m-rank" value="UNRANKED">
+        </div>
+        <div class="field">
+          <label class="field-label">Seviye</label>
+          <input class="input mono" id="m-level" type="number" value="30">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+        <button class="btn btn-secondary" onclick="closeAddModal()">İptal</button>
+        <button class="btn btn-primary" onclick="submitAddAccount()">Hesap Oluştur</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CS2_CASES = ['Kilowatt Case','Gallery Case','Dreams & Nightmares Case','Revolution Case','Recoil Case','Fracture Case','Snakebite Case','Weapon Case'];
+const TR_MONTHS = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+let DDRAGON = 'https://ddragon.leagueoflegends.com/cdn/15.2.1';
+const CDRAGON_ICON = (id) => `https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/${id}.jpg`;
+
+const REGION_META = {
+  TR1:      { short: 'TR',     full: 'TR · Türkiye',           bg: 'rgba(239,68,68,0.14)',   fg: '#fca5a5', bd: 'rgba(239,68,68,0.32)' },
+  EUW1:     { short: 'EUW',    full: 'EUW · Batı Avrupa',      bg: 'rgba(56,189,248,0.14)',  fg: '#7dd3fc', bd: 'rgba(56,189,248,0.32)' },
+  EUN1:     { short: 'EUNE',   full: 'EUNE · Kuzey Avrupa',    bg: 'rgba(99,102,241,0.15)',  fg: '#a5b4fc', bd: 'rgba(99,102,241,0.34)' },
+  NA1:      { short: 'NA',     full: 'NA · Kuzey Amerika',     bg: 'rgba(52,211,153,0.14)',  fg: '#6ee7b7', bd: 'rgba(52,211,153,0.32)' },
+  KR:       { short: 'KR',     full: 'KR · Kore',              bg: 'rgba(251,191,36,0.14)',  fg: '#fcd34d', bd: 'rgba(251,191,36,0.32)' },
+  BR1:      { short: 'BR',     full: 'BR · Brezilya',          bg: 'rgba(34,197,94,0.14)',   fg: '#86efac', bd: 'rgba(34,197,94,0.32)' },
+  LA1:      { short: 'LAN',    full: 'LAN · Latin Amerika K.', bg: 'rgba(249,115,22,0.14)',  fg: '#fdba74', bd: 'rgba(249,115,22,0.32)' },
+  LA2:      { short: 'LAS',    full: 'LAS · Latin Amerika G.', bg: 'rgba(249,115,22,0.14)',  fg: '#fdba74', bd: 'rgba(249,115,22,0.32)' },
+  OC1:      { short: 'OCE',    full: 'OCE · Okyanusya',        bg: 'rgba(20,184,166,0.14)',  fg: '#5eead4', bd: 'rgba(20,184,166,0.32)' },
+  RU:       { short: 'RU',     full: 'RU · Rusya',             bg: 'rgba(148,163,184,0.14)', fg: '#cbd5e1', bd: 'rgba(148,163,184,0.3)' },
+  JP1:      { short: 'JP',     full: 'JP · Japonya',           bg: 'rgba(244,63,94,0.14)',   fg: '#fda4af', bd: 'rgba(244,63,94,0.32)' },
+  EUROPE:   { short: 'EU',     full: 'Europe (Albion)',        bg: 'rgba(168,85,247,0.15)',  fg: '#d8b4fe', bd: 'rgba(168,85,247,0.34)' },
+  AMERICAS: { short: 'US',     full: 'Americas (Albion)',      bg: 'rgba(52,211,153,0.14)',  fg: '#6ee7b7', bd: 'rgba(52,211,153,0.32)' },
+  ASIA:     { short: 'ASIA',   full: 'Asia (Albion)',          bg: 'rgba(251,191,36,0.14)',  fg: '#fcd34d', bd: 'rgba(251,191,36,0.32)' },
+};
+function regionBadgeHtml(platform, full = false) {
+  const code = (platform || 'TR1').toUpperCase();
+  const m = REGION_META[code] || { short: code, full: code, bg: 'rgba(255,255,255,0.06)', fg: '#cbd5e1', bd: 'rgba(255,255,255,0.12)' };
+  return `<span class="region-pill mono" style="background:${m.bg};color:${m.fg};border-color:${m.bd}">${esc(full ? m.full : m.short)}</span>`;
+}
+
+const ICONS = {
+  sync: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>`,
+  plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
+  copy: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`,
+  grid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
+  list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>`,
+  back: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`,
+  ext: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`,
+  trash: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`,
+  eye: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`,
+  folder: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`,
+  riot: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>`,
+  steam: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="15" cy="9" r="3.5"/><circle cx="7" cy="17" r="2.5"/><path d="M9 15.2 12.6 11.6"/></svg>`,
+  albion: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
+  gamepad: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>`,
+};
+
+let state = { accounts: [], platforms: [], categories: [], apiKey: '', dbStats: { path: '', sizeKB: 0, totalRecords: 0 } };
+let RANK_ICONS = {};
+let route = 'accounts';
+let platformFilter = '';
+let statusFilter = '';
+let regionFilter = '';
+let categoryFilter = '';
+let sortBy = 'default'; // 'default' | 'rank_desc' | 'level_desc' | 'level_asc' | 'name_asc'
+let searchQuery = '';
+let viewMode = 'grid'; // 'grid' | 'list'
+let selectedId = null;
+let lang = 'tr';
+let showSecret = false;
+let confirmDelete = false;
+let syncingIds = new Set();
+let batchSyncing = false;
+let selectedCase = CS2_CASES[0];
+let copiedId = null;
+
+// C++ Bridge
+const pending = new Map();
+let reqSeq = 1;
+function callCpp(action, payload = {}) {
+  return new Promise((resolve, reject) => {
+    const id = reqSeq++;
+    pending.set(id, { resolve, reject });
+    window.chrome.webview.postMessage({ id, action, payload });
+  });
+}
+window.chrome.webview.addEventListener('message', (ev) => {
+  const msg = ev.data;
+  if (msg && msg.id && pending.has(msg.id)) {
+    const { resolve, reject } = pending.get(msg.id);
+    pending.delete(msg.id);
+    if (msg.ok) resolve(msg.data);
+    else reject(new Error(msg.error || 'Bilinmeyen hata'));
+  }
+});
+
+// Keyboard shortcuts
+window.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    const s = document.getElementById('search-input');
+    if (s) s.focus();
+  } else if (e.key === 'Escape') {
+    if (document.getElementById('add-modal').classList.contains('open')) closeAddModal();
+    else if (route === 'detail') go('accounts', platformFilter);
+  }
+});
+
+function toast(msg, isErr = false) {
+  const el = document.getElementById('toast');
+  el.innerHTML = `${isErr ? '' : '<span style="display:inline-flex">' + ICONS.check + '</span>'}<span>${esc(msg)}</span>`;
+  el.className = 'toast show ' + (isErr ? 'err' : 'ok');
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d)) return '—';
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function matchesPlatform(acc, slug) {
+  const g = (acc.game || '').toLowerCase();
+  if (slug === 'riot') return ['', 'lol', 'valorant', 'tft'].includes(g);
+  if (slug === 'steam') return ['cs2', 'dota2', 'pubg', 'steam'].includes(g);
+  if (slug === 'albion') return g === 'albion';
+  return g === slug;
+}
+function isCs2Tracked(acc) {
+  if (typeof acc.csDropTracked === 'boolean') return acc.csDropTracked;
+  return (acc.game || '').toLowerCase() === 'cs2';
+}
+function getCurrentReset(now = new Date()) {
+  const d = new Date(now);
+  let days = (d.getUTCDay() - 3 + 7) % 7;
+  if (days === 0 && d.getUTCHours() < 1) days = 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - days, 1, 0, 0));
+}
+function weekKey(dt) { return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth()+1).padStart(2,'0')}-${String(dt.getUTCDate()).padStart(2,'0')}`; }
+function fmtDM(dt) { return `${dt.getUTCDate()} ${TR_MONTHS[dt.getUTCMonth()]}`; }
+function getRecentWeeks() {
+  const cur = getCurrentReset();
+  return [0,1,2,3].map(i => {
+    const s = new Date(cur.getTime() - i * 7 * 86400000);
+    const e = new Date(s.getTime() + 7 * 86400000);
+    return { key: weekKey(s), short: i===0?'Bu Hafta':i===1?'Geçen Hf.':`${i} Hf. Önce`, range: `${fmtDM(s)} – ${fmtDM(e)}`, isCurrent: i===0 };
+  });
+}
+function getDropForWeek(acc, key) {
+  const hist = Array.isArray(acc.csDropHistory) ? acc.csDropHistory : [];
+  const f = hist.find(h => h && h.weekKey === key);
+  if (f) return f;
+  if (acc.csLastDropAt) {
+    const d = new Date(acc.csLastDropAt);
+    if (!isNaN(d) && weekKey(getCurrentReset(d)) === key) return { weekKey: key, caseName: acc.csLastCaseName || 'Kasa Alındı' };
+  }
+  return null;
+}
+function timeUntilReset() {
+  const next = new Date(getCurrentReset().getTime() + 7 * 86400000);
+  const ms = Math.max(0, next - new Date());
+  const h = Math.floor(ms / 3600000), d = Math.floor(h / 24);
+  return d > 0 ? `${d}g ${h % 24}s` : `${h}s ${Math.floor((ms % 3600000) / 60000)}dk`;
+}
+
+function parseRankParts(raw) {
+  const s = (raw || 'UNRANKED').trim();
+  const m = s.match(/^\[([^\]]+)\]\s*(.+)$/);
+  if (m) return { guild: m[1], rank: m[2] };
+  return { guild: '', rank: s };
+}
+function getLolTier(rank) {
+  const s = (rank || '').trim();
+  if (!s || /^TIER\s+\d/i.test(s) || s.toUpperCase() === 'UNRANKED') return null;
+  const first = s.split(/\s+/)[0].toLowerCase();
+  const valid = ['challenger','grandmaster','master','diamond','emerald','platinum','gold','silver','bronze','iron'];
+  return valid.includes(first) ? first : null;
+}
+function rankEmblemHtml(rank, size = 34, game = 'lol') {
+  const tier = getLolTier(rank);
+  if (tier && RANK_ICONS[tier]) {
+    return `<img class="rank-emblem" src="${RANK_ICONS[tier]}" alt="${esc(tier)}" style="width:${size}px;height:${size}px">`;
+  }
+  const g = (game || 'lol').toLowerCase();
+  if (g === '' || g === 'lol' || g === 'tft') {
+    const ic = Math.max(14, Math.round(size * 0.48));
+    return `<span class="rank-emblem-empty" style="width:${size}px;height:${size}px"><svg width="${ic}" height="${ic}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>`;
+  }
+  return '';
+}
+function rankColor(rank) {
+  const r = (rank || '').toUpperCase();
+  if (r.includes('TIER 8')) return '#f59e0b';
+  if (r.includes('TIER 7')) return '#e879f9';
+  if (r.includes('TIER 6')) return '#c084fc';
+  if (r.includes('TIER 5')) return '#818cf8';
+  if (r.includes('TIER')) return '#a78bfa';
+  if (r.includes('CHALLENGER') || r.includes('GRANDMASTER')) return '#f87171';
+  if (r.includes('MASTER')) return '#c084fc';
+  if (r.includes('DIAMOND')) return '#60a5fa';
+  if (r.includes('EMERALD')) return '#34d399';
+  if (r.includes('PLATINUM')) return '#2dd4bf';
+  if (r.includes('GOLD')) return '#fbbf24';
+  if (r.includes('SILVER')) return '#cbd5e1';
+  if (r.includes('BRONZE')) return '#e09564';
+  return '#9ba2b8';
+}
+function gameColor(game) {
+  const g = (game || '').toLowerCase();
+  if (g === '' || g === 'lol') return '#f43f5e';
+  if (g === 'valorant') return '#fb7185';
+  if (g === 'tft') return '#fbbf24';
+  if (g === 'cs2' || g === 'steam') return '#38bdf8';
+  if (g === 'albion') return '#c084fc';
+  return '#818cf8';
+}
+function platformIcon(slug) {
+  if (slug === 'riot') return ICONS.riot;
+  if (slug === 'steam') return ICONS.steam;
+  if (slug === 'albion') return ICONS.albion;
+  return ICONS.gamepad;
+}
+function avatarHtml(a, size = 40, showLevel = true) {
+  const [name] = (a.riotId || 'GV').split('#');
+  const init = (name.replace(/[^a-zA-Z0-9]/g,'').slice(0,2) || 'GV').toUpperCase();
+  const gCol = gameColor(a.game);
+  const g = (a.game || 'lol').toLowerCase();
+  let src = '', fallbackSrc = '';
+  if (a.avatarUrl && a.avatarUrl.startsWith('http')) {
+    src = a.avatarUrl;
+  } else if ((g === '' || g === 'lol' || g === 'tft') && a.profileIconId > 0) {
+    src = `${DDRAGON}/img/profileicon/${a.profileIconId}.png`;
+    fallbackSrc = CDRAGON_ICON(a.profileIconId);
+  }
+
+  const onErr = fallbackSrc
+    ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${esc(fallbackSrc)}';}else{this.remove();this.parentNode.textContent='${esc(init)}';}`
+    : `this.remove();this.parentNode.textContent='${esc(init)}';`;
+
+  const img = src
+    ? `<img src="${esc(src)}" onerror="${onErr}">`
+    : esc(init);
+  return `<div class="avatar-wrap">
+    <div class="avatar" style="width:${size}px;height:${size}px;border-color:${gCol}55;color:${gCol};font-size:${Math.round(size*0.33)}px">${img}</div>
+    ${showLevel ? `<span class="lvl-chip">${a.level || 0}</span>` : ''}
+  </div>`;
+}
+function statusBadge(st) {
+  const map = {
+    active: ['pill-active', lang === 'en' ? 'Active' : 'Aktif'],
+    available: ['pill-available', lang === 'en' ? 'Available' : 'Müsait'],
+    archived: ['pill-archived', lang === 'en' ? 'Archived' : 'Arşiv'],
+    level: ['pill-level', lang === 'en' ? 'Leveling' : 'Kasma'],
+    error_checking: ['pill-error', lang === 'en' ? 'API Error' : 'Hata']
+  };
+  const [cls, txt] = map[st] || ['pill-archived', st || '—'];
+  return `<span class="pill ${cls}"><span class="pill-dot"></span>${txt}</span>`;
+}
+function updateAmbient() {
+  let col = 'rgba(99, 102, 241, 0.14)';
+  if (route === 'cases') col = 'rgba(245, 158, 11, 0.14)';
+  else if (platformFilter === 'riot') col = 'rgba(239, 68, 68, 0.13)';
+  else if (platformFilter === 'steam') col = 'rgba(56, 189, 248, 0.13)';
+  else if (platformFilter === 'albion') col = 'rgba(168, 85, 247, 0.15)';
+  document.documentElement.style.setProperty('--ambient', col);
+}
+
+function rankScore(rank) {
+  const s = (rank || '').toUpperCase().trim();
+  const tiers = { IRON: 1, BRONZE: 2, SILVER: 3, GOLD: 4, PLATINUM: 5, EMERALD: 6, DIAMOND: 7, MASTER: 8, GRANDMASTER: 9, CHALLENGER: 10 };
+  const divs = { IV: 1, III: 2, II: 3, I: 4 };
+  const mAlb = s.match(/TIER\s+(\d+)/);
+  if (mAlb) return parseInt(mAlb[1], 10) * 1000;
+  const parts = s.split(/\s+/);
+  const t = tiers[parts[0]] || 0;
+  if (!t) return 0;
+  const d = divs[parts[1]] || 0;
+  const lpM = s.match(/(\d+)\s*LP/);
+  const lp = lpM ? parseInt(lpM[1], 10) : 0;
+  return t * 10000 + d * 1000 + lp;
+}
+
+function go(r, plat = '') {
+  route = r;
+  if (r === 'accounts') { platformFilter = plat; regionFilter = ''; }
+  confirmDelete = false;
+  render();
+}
+function openDetail(id) { selectedId = id; showSecret = false; confirmDelete = false; route = 'detail'; render(); }
+function setLang(l) {
+  lang = l;
+  document.getElementById('lang-tr').classList.toggle('active', l === 'tr');
+  document.getElementById('lang-en').classList.toggle('active', l === 'en');
+  render();
+}
+
+function renderSidebar() {
+  const en = lang === 'en';
+  document.getElementById('lbl-general').textContent = en ? 'GENERAL' : 'GENEL';
+  document.getElementById('lbl-platforms').textContent = en ? 'PLATFORMS' : 'PLATFORMLAR';
+  document.getElementById('txt-accounts').textContent = en ? 'Accounts' : 'Hesaplar';
+  document.getElementById('txt-cases').textContent = en ? 'Case Center' : 'Kasa Merkezi';
+  document.getElementById('txt-settings').textContent = en ? 'Settings & API' : 'Ayarlar & API';
+  document.getElementById('txt-db').textContent = en ? 'JSON Active' : 'JSON Aktif';
+
+  document.getElementById('cnt-all').textContent = state.accounts.length;
+  const curKey = weekKey(getCurrentReset());
+  const tracked = state.accounts.filter(isCs2Tracked);
+  const claimed = tracked.filter(a => !!getDropForWeek(a, curKey)).length;
+  document.getElementById('cnt-cases').textContent = `${claimed}/${tracked.length}`;
+
+  document.getElementById('nav-accounts').classList.toggle('active', route === 'accounts' && !platformFilter);
+  document.getElementById('nav-cases').classList.toggle('active', route === 'cases');
+  document.getElementById('nav-settings').classList.toggle('active', route === 'settings');
+
+  const plats = [...state.platforms];
+  if (!plats.some(p => p.slug === 'albion') && state.accounts.some(a => (a.game || '').toLowerCase() === 'albion')) {
+    plats.push({ slug: 'albion', name: 'Albion Online', color: '#c084fc' });
+  }
+  document.getElementById('platform-nav').innerHTML = plats.map(p => {
+    const cnt = state.accounts.filter(a => matchesPlatform(a, p.slug)).length;
+    const active = route === 'accounts' && platformFilter === p.slug;
+    const col = p.color || '#818cf8';
+    return `<button class="nav-item ${active ? 'active' : ''}" style="--item-accent:${esc(col)}" onclick="go('accounts','${esc(p.slug)}')">
+      <span class="nav-left">
+        <span class="nav-icon">${platformIcon(p.slug)}</span>
+        <span>${esc(p.name)}</span>
+      </span>
+      <span class="nav-badge">${cnt}</span>
+    </button>`;
+  }).join('');
+}
+
+function renderAccounts() {
+  const en = lang === 'en';
+  const curKey = weekKey(getCurrentReset());
+  const scoped = platformFilter ? state.accounts.filter(a => matchesPlatform(a, platformFilter)) : state.accounts;
+
+  const total = scoped.length;
+  const activeCnt = scoped.filter(a => a.status === 'active').length;
+  const availCnt = scoped.filter(a => a.status === 'available').length;
+  const maxLvl = scoped.reduce((m, a) => Math.max(m, a.level || 0), 0);
+  const csPending = state.accounts.filter(a => isCs2Tracked(a) && !getDropForWeek(a, curKey)).length;
+
+  let title = en ? 'All Accounts' : 'Tüm Hesaplar';
+  let eyebrow = 'GAMEVAULT';
+  if (platformFilter) {
+    const p = state.platforms.find(x => x.slug === platformFilter);
+    title = p ? p.name : (platformFilter === 'albion' ? 'Albion Online' : platformFilter);
+    eyebrow = 'PLATFORM';
+  }
+
+  const q = searchQuery.trim().toLowerCase();
+  const regionCounts = {};
+  scoped.forEach(a => {
+    const p = (a.platform || 'TR1').toUpperCase();
+    regionCounts[p] = (regionCounts[p] || 0) + 1;
+  });
+  const regionEntries = Object.entries(regionCounts).sort((a, b) => b[1] - a[1]);
+
+  let filtered = scoped.filter(a => {
+    if (statusFilter && a.status !== statusFilter) return false;
+    if (regionFilter && (a.platform || 'TR1').toUpperCase() !== regionFilter) return false;
+    if (categoryFilter === '__none__' && (a.category || '').trim() !== '') return false;
+    if (categoryFilter && categoryFilter !== '__none__' && (a.category || '') !== categoryFilter) return false;
+    if (q) {
+      const hay = `${a.riotId||''} ${a.username||''} ${a.rank||''} ${a.notes||''} ${a.game||''} ${a.platform||''} ${a.category||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (sortBy === 'rank_desc') filtered = [...filtered].sort((a, b) => rankScore(b.rank) - rankScore(a.rank));
+  else if (sortBy === 'level_desc') filtered = [...filtered].sort((a, b) => (b.level || 0) - (a.level || 0));
+  else if (sortBy === 'level_asc') filtered = [...filtered].sort((a, b) => (a.level || 0) - (b.level || 0));
+  else if (sortBy === 'name_asc') filtered = [...filtered].sort((a, b) => (a.riotId || '').localeCompare(b.riotId || '', 'tr'));
+
+  const rankedScoped = scoped.filter(a => rankScore(a.rank) > 0).sort((a, b) => rankScore(b.rank) - rankScore(a.rank));
+  const topRanked = rankedScoped[0] ? parseRankParts(rankedScoped[0].rank).rank : 'UNRANKED';
+
+  let kpi4;
+  if (platformFilter === 'albion') {
+    kpi4 = { label: en ? 'Highest Level' : 'En Yüksek Seviye', val: `Lv. ${maxLvl}`, col: 'var(--purple)', sub: en ? 'Top character' : 'En yüksek karakter' };
+  } else if (platformFilter === 'riot') {
+    kpi4 = { label: en ? 'Ranked Accounts' : 'Dereceli Hesap', val: `${rankedScoped.length} / ${total}`, col: 'var(--amber)', sub: `${en ? 'Highest' : 'En yüksek'}: ${topRanked}` };
+  } else {
+    kpi4 = { label: en ? 'CS2 Pending' : 'CS2 Kasa Bekleyen', val: csPending, col: 'var(--amber)', sub: `${en ? 'Reset' : 'Sıfırlama'}: ${timeUntilReset()}` };
+  }
+  const hasFilters = !!(statusFilter || regionFilter || categoryFilter || sortBy !== 'default' || searchQuery.trim());
+
+  const content = filtered.length === 0
+    ? `<div class="card" style="text-align:center;padding:44px;color:var(--muted)">${en ? 'No accounts match your filter.' : 'Filtreye uyan hesap bulunamadı.'}</div>`
+    : (viewMode === 'grid'
+      ? `<div class="cards-grid">${filtered.map(a => {
+          const [name, tag] = (a.riotId || 'Unnamed').split('#');
+          const gLabel = (a.game || 'lol').toUpperCase();
+          const gCol = gameColor(a.game);
+          const { guild, rank } = parseRankParts(a.rank);
+          const rCol = rankColor(rank);
+          const isSync = syncingIds.has(a._id);
+          const isCopied = copiedId === a._id;
+          let wlHtml = '';
+          if (a.ranks && a.ranks.solo) {
+            const s = a.ranks.solo, tot = (s.wins||0) + (s.losses||0);
+            if (tot > 0) {
+              const wr = Math.round(s.wins / tot * 100);
+              wlHtml = `<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>${s.wins}W – ${s.losses}L</span><span style="color:${wr>=50?'var(--green)':'var(--red)'};font-weight:600">${wr}% WR</span></div>
+                <div class="wl-bar"><div class="wl-fill" style="width:${wr}%;background:${wr>=50?'var(--green)':'var(--red)'}"></div></div>`;
+            }
+          }
+          return `<div class="acc-card" style="--card-accent:${gCol}" onclick="openDetail('${esc(a._id)}')">
+            <div class="card-head">
+              <div class="card-identity">
+                ${avatarHtml(a, 42, true)}
+                <div style="min-width:0">
+                  <div class="acc-name">${esc(name)}${tag ? `<span class="acc-tag mono">#${esc(tag)}</span>` : ''}</div>
+                  <div class="acc-meta">${fmtDate(a.lastCheckedAt)}</div>
+                </div>
+              </div>
+              ${statusBadge(a.status)}
+            </div>
+            <div class="card-body">
+              <div class="rank-line">
+                ${rankEmblemHtml(rank, 38, a.game)}
+                <div style="min-width:0;flex:1">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    ${guild ? `<span class="guild-tag">${esc(guild)}</span>` : ''}
+                    <span class="rank-text mono" style="color:${rCol}">${esc(rank)}</span>
+                  </div>
+                  ${wlHtml ? `<div style="margin-top:4px">${wlHtml}</div>` : `<div class="acc-meta" style="margin-top:2px">${a.notes ? esc(a.notes.slice(0,48)) : (a.category ? esc(a.category) : (en ? 'Click to inspect' : 'Detaylar için tıkla'))}</div>`}
+                </div>
+              </div>
+            </div>
+            <div class="card-foot">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span class="game-chip"><span class="dot" style="background:${gCol}"></span>${esc(gLabel)}</span>
+                ${regionBadgeHtml(a.platform, false)}
+              </div>
+              <div style="display:flex;gap:5px">
+                ${a.username ? `<button class="btn btn-secondary btn-sm" style="${isCopied?'color:var(--green);border-color:var(--green-bd)':''}" onclick="event.stopPropagation();copyText('${esc(a.username)}','${esc(a.riotId)}','${esc(a._id)}')">${isCopied?ICONS.check:ICONS.copy}${isCopied?(en?'Copied':'Alındı'):(en?'Copy':'Kopyala')}</button>` : ''}
+                <button class="btn btn-secondary btn-icon-sm" title="${en?'Sync':'Senkronize Et'}" onclick="event.stopPropagation();syncOne('${esc(a._id)}')">
+                  <span style="display:inline-flex" class="${isSync?'spin':''}">${ICONS.sync}</span>
+                </button>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}</div>`
+      : `<div class="table-head">
+          <div>${en ? 'Account' : 'Hesap'}</div>
+          <div>${en ? 'Game / Region' : 'Oyun / Bölge'}</div>
+          <div>${en ? 'Rank' : 'Derece'}</div>
+          <div>${en ? 'Status' : 'Durum'}</div>
+          <div style="text-align:right">${en ? 'Actions' : 'İşlem'}</div>
+        </div>
+        <div class="acc-list">${filtered.map(a => {
+          const [name, tag] = (a.riotId || 'Unnamed').split('#');
+          const gLabel = (a.game || 'lol').toUpperCase();
+          const gCol = gameColor(a.game);
+          const { guild, rank } = parseRankParts(a.rank);
+          const rCol = rankColor(rank);
+          const isSync = syncingIds.has(a._id);
+          const isCopied = copiedId === a._id;
+          return `<div class="acc-row" onclick="openDetail('${esc(a._id)}')">
+            <div class="card-identity">
+              ${avatarHtml(a, 36, true)}
+              <div style="min-width:0">
+                <div class="acc-name">${esc(name)}${tag ? `<span class="acc-tag mono">#${esc(tag)}</span>` : ''}</div>
+                <div class="acc-meta">${fmtDate(a.lastCheckedAt)}</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="game-chip"><span class="dot" style="background:${gCol}"></span>${esc(gLabel)}</span>
+              ${regionBadgeHtml(a.platform, false)}
+            </div>
+            <div class="rank-line">
+              ${rankEmblemHtml(rank, 28, a.game)}
+              ${guild ? `<span class="guild-tag">${esc(guild)}</span>` : ''}
+              <span class="rank-text mono" style="color:${rCol};font-size:12px">${esc(rank)}</span>
+            </div>
+            <div>${statusBadge(a.status)}</div>
+            <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
+              ${a.username ? `<button class="btn btn-secondary btn-sm" style="${isCopied?'color:var(--green);border-color:var(--green-bd)':''}" onclick="event.stopPropagation();copyText('${esc(a.username)}','${esc(a.riotId)}','${esc(a._id)}')">${isCopied?ICONS.check:ICONS.copy}${isCopied?(en?'Copied':'Alındı'):(en?'Copy':'Kopyala')}</button>` : ''}
+              <button class="btn btn-secondary btn-icon-sm" onclick="event.stopPropagation();syncOne('${esc(a._id)}')">
+                <span style="display:inline-flex" class="${isSync?'spin':''}">${ICONS.sync}</span>
+              </button>
+            </div>
+          </div>`;
+        }).join('')}</div>`);
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="eyebrow">${esc(eyebrow)}</div>
+        <div class="page-title">${esc(title)}</div>
+        <div class="page-sub">${en ? `Showing ${filtered.length} of ${total} accounts` : `Toplam ${total} hesaptan ${filtered.length} tanesi gösteriliyor`}</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-secondary" ${batchSyncing ? 'disabled' : ''} onclick="syncAll()">
+          <span style="display:inline-flex" class="${batchSyncing?'spin':''}">${ICONS.sync}</span>
+          ${batchSyncing ? (en ? 'Syncing...' : 'Senkronize...') : (en ? 'Sync All' : 'Tümünü Senkronize Et')}
+        </button>
+        <button class="btn btn-primary" onclick="openAddModal()">${ICONS.plus}${en ? 'Add Account' : 'Hesap Ekle'}</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-top"><span class="kpi-label">${en ? 'Total Accounts' : 'Toplam Hesap'}</span><span class="kpi-ico" style="color:#a5b4fc">${ICONS.grid}</span></div>
+        <div class="kpi-val mono">${total}</div>
+        <div class="kpi-foot">${platformFilter ? esc(title) : (en ? 'All platforms' : 'Tüm platformlar')}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span class="kpi-label">${en ? 'Active' : 'Aktif'}</span><span class="kpi-ico" style="color:var(--green)">${ICONS.check}</span></div>
+        <div class="kpi-val mono" style="color:var(--green)">${activeCnt}</div>
+        <div class="kpi-foot">${total ? Math.round(activeCnt/total*100) : 0}% ${en ? 'of scope' : 'oranında'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span class="kpi-label">${en ? 'Available' : 'Müsait'}</span><span class="kpi-ico" style="color:var(--blue)">${ICONS.gamepad}</span></div>
+        <div class="kpi-val mono" style="color:var(--blue)">${availCnt}</div>
+        <div class="kpi-foot">${en ? 'Ready to play' : 'Kullanıma hazır'}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-top"><span class="kpi-label">${esc(kpi4.label)}</span><span class="kpi-ico" style="color:${kpi4.col}">${ICONS.albion}</span></div>
+        <div class="kpi-val mono" style="color:${kpi4.col}">${esc(kpi4.val)}</div>
+        <div class="kpi-foot">${esc(kpi4.sub)}</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="toolbar-row">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input class="input" id="search-input" value="${esc(searchQuery)}" placeholder="${en ? 'Search Riot ID, login, note...' : 'Riot ID, kullanıcı adı veya not ara...'}" oninput="searchQuery=this.value;renderListOnly()">
+          <span class="kbd">Ctrl K</span>
+        </div>
+        <div class="toolbar-right">
+          <div class="segmented">
+            ${[['', en?'All':'Tümü'], ['active', en?'Active':'Aktif'], ['available', en?'Available':'Müsait'], ['level', en?'Leveling':'Kasma'], ['archived', en?'Archived':'Arşiv']].map(([v,l]) =>
+              `<button class="seg-btn ${statusFilter===v?'active':''}" onclick="statusFilter='${v}';render()">${l}</button>`
+            ).join('')}
+          </div>
+          <div class="segmented">
+            <button class="seg-btn ${viewMode==='grid'?'active':''}" onclick="viewMode='grid';render()" title="${en?'Grid':'Kartlar'}">${ICONS.grid}</button>
+            <button class="seg-btn ${viewMode==='list'?'active':''}" onclick="viewMode='list';render()" title="${en?'List':'Liste'}">${ICONS.list}</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="filter-strip">
+          <button class="region-chip ${!regionFilter?'active':''}" onclick="regionFilter='';render()">${en ? 'All Regions' : 'Tüm Sunucular'} <span>${scoped.length}</span></button>
+          ${regionEntries.map(([code, cnt]) => {
+            const meta = REGION_META[code];
+            const lbl = meta ? meta.short : code;
+            return `<button class="region-chip ${regionFilter===code?'active':''}" onclick="regionFilter='${esc(code)}';render()">${esc(lbl)} <span>${cnt}</span></button>`;
+          }).join('')}
+        </div>
+
+        <div class="filter-strip">
+          <select class="filter-select" onchange="categoryFilter=this.value;render()">
+            <option value="">${en ? 'All Categories' : 'Tüm Kategoriler'}</option>
+            ${state.categories.map(c => `<option value="${esc(c.name)}" ${categoryFilter===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}
+            <option value="__none__" ${categoryFilter==='__none__'?'selected':''}>${en ? 'Uncategorized' : 'Kategorisiz'}</option>
+          </select>
+
+          <select class="filter-select" onchange="sortBy=this.value;render()">
+            <option value="default" ${sortBy==='default'?'selected':''}>${en ? 'Sort: Recent' : 'Sırala: Son Güncelleme'}</option>
+            <option value="rank_desc" ${sortBy==='rank_desc'?'selected':''}>${en ? 'Rank: High → Low' : 'Derece: Yüksek → Düşük'}</option>
+            <option value="level_desc" ${sortBy==='level_desc'?'selected':''}>${en ? 'Level: High → Low' : 'Seviye: Yüksek → Düşük'}</option>
+            <option value="level_asc" ${sortBy==='level_asc'?'selected':''}>${en ? 'Level: Low → High' : 'Seviye: Düşük → Yüksek'}</option>
+            <option value="name_asc" ${sortBy==='name_asc'?'selected':''}>${en ? 'Name: A → Z' : 'İsim: A → Z'}</option>
+          </select>
+
+          ${hasFilters ? `<button class="btn btn-secondary btn-sm" onclick="statusFilter='';regionFilter='';categoryFilter='';sortBy='default';searchQuery='';render()">${en ? 'Reset' : 'Sıfırla'}</button>` : ''}
+        </div>
+      </div>
+    </div>
+
+    ${content}
+  `;
+}
+
+function renderListOnly() {
+  const el = document.getElementById('search-input');
+  const pos = el ? el.selectionStart : null;
+  render();
+  const el2 = document.getElementById('search-input');
+  if (el2) { el2.focus(); if (pos !== null) el2.setSelectionRange(pos, pos); }
+}
+
+function renderDetail() {
+  const en = lang === 'en';
+  const a = state.accounts.find(x => x._id === selectedId);
+  if (!a) { route = 'accounts'; return renderAccounts(); }
+
+  const [name, tag] = (a.riotId || 'Unnamed').split('#');
+  const gCol = gameColor(a.game);
+  const { guild, rank } = parseRankParts(a.rank);
+  const syncing = syncingIds.has(a._id);
+
+  const matches = Array.isArray(a.matches) ? a.matches : [];
+  const wins = matches.filter(m => m.win).length;
+  const wr = matches.length ? Math.round(wins / matches.length * 100) : 0;
+  const avgK = matches.length ? (matches.reduce((s,m)=>s+(m.kills||0),0)/matches.length).toFixed(1) : '0.0';
+  const avgD = matches.length ? (matches.reduce((s,m)=>s+(m.deaths||0),0)/matches.length).toFixed(1) : '0.0';
+  const avgA = matches.length ? (matches.reduce((s,m)=>s+(m.assists||0),0)/matches.length).toFixed(1) : '0.0';
+  const kdaR = matches.length ? (((+avgK)+(+avgA))/Math.max(1, +avgD)).toFixed(2) + ' KDA' : '—';
+
+  let soloTitle = rank, soloSub = guild ? `Lonca: ${guild}` : 'Solo / Duo', soloWr = null;
+  if (a.ranks && a.ranks.solo) {
+    const s = a.ranks.solo, tot = (s.wins||0) + (s.losses||0);
+    soloTitle = s.formattedRank || soloTitle;
+    if (tot > 0) { soloWr = Math.round(s.wins/tot*100); soloSub = `${s.wins}W – ${s.losses}L (${soloWr}% WR)`; }
+  }
+  const csTracked = isCs2Tracked(a);
+
+  return `
+    <div class="detail-hero" style="--hero-glow:${gCol}30">
+      <div style="display:flex;align-items:center;gap:14px">
+        <button class="btn btn-secondary btn-icon" onclick="go('accounts', platformFilter)" title="Geri">${ICONS.back}</button>
+        ${avatarHtml(a, 58, true)}
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:21px;font-weight:750;color:#fff;letter-spacing:-0.025em">${esc(name)}</span>
+            ${tag ? `<span class="mono" style="font-size:13.5px;color:var(--muted)">#${esc(tag)}</span>` : ''}
+            ${regionBadgeHtml(a.platform, true)}
+            ${statusBadge(a.status)}
+            ${guild ? `<span class="guild-tag">${esc(guild)}</span>` : ''}
+          </div>
+          <div class="acc-meta" style="margin-top:4px;font-size:12px">
+            ${esc((a.game||'lol').toUpperCase())} · ${esc(a.platform||'TR1')} · ${en ? 'Last sync' : 'Son kontrol'}: ${fmtDate(a.lastCheckedAt)}
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" ${syncing ? 'disabled' : ''} onclick="syncOne('${esc(a._id)}')">
+          <span style="display:inline-flex" class="${syncing?'spin':''}">${ICONS.sync}</span>
+          ${syncing ? (en?'Syncing...':'Senkronize...') : (en?'Sync API':'Senkronize Et')}
+        </button>
+        ${(a.game||'lol').toLowerCase()==='lol' ? `<button class="btn btn-secondary" onclick="openLog('${esc(a.riotId)}','${esc(a.platform||'TR1')}')">${ICONS.ext}League of Graphs</button>` : ''}
+        ${confirmDelete
+          ? `<button class="btn btn-secondary" onclick="confirmDelete=false;render()">${en?'Cancel':'Vazgeç'}</button>
+             <button class="btn btn-danger" onclick="deleteAccount('${esc(a._id)}')">${ICONS.trash}${en?'Confirm':'Onayla'}</button>`
+          : `<button class="btn btn-danger btn-icon" title="${en?'Delete':'Hesabı Sil'}" onclick="confirmDelete=true;render()">${ICONS.trash}</button>`
+        }
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <span class="nav-label" style="padding:0">${en ? 'ACCOUNT DETAILS' : 'HESAP BİLGİLERİ'}</span>
+          <span class="pill pill-active" style="padding:2px 8px;font-size:10.5px">${en ? 'Auto-saved' : 'Otomatik kayıt'}</span>
+        </div>
+        <div class="form-stack">
+          <div class="field">
+            <label class="field-label">Riot ID / Hesap Adı</label>
+            <input class="input" value="${esc(a.riotId||'')}" onchange="patchAcc('${esc(a._id)}',{riotId:this.value})">
+          </div>
+          <div class="field">
+            <label class="field-label">${en ? 'Login Username' : 'Giriş Kullanıcı Adı'}</label>
+            <div style="display:flex;gap:6px">
+              <input class="input mono" type="${showSecret?'text':'password'}" value="${esc(a.username||'')}" onchange="patchAcc('${esc(a._id)}',{username:this.value})">
+              <button class="btn btn-secondary btn-icon" style="height:35px" title="Göster/Gizle" onclick="showSecret=!showSecret;render()">${ICONS.eye}</button>
+              <button class="btn btn-secondary btn-icon" style="height:35px" title="Kopyala" onclick="copyText('${esc(a.username||'')}','${esc(a.riotId)}','${esc(a._id)}')">${ICONS.copy}</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">${en ? 'Status' : 'Durum'}</label>
+              <select class="select" onchange="patchAcc('${esc(a._id)}',{status:this.value})">
+                ${[['active','Aktif'],['available','Müsait'],['archived','Arşiv'],['level','Kasma'],['error_checking','API Hatası']].map(([k,v]) =>
+                  `<option value="${k}" ${a.status===k?'selected':''}>${v}</option>`
+                ).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">${en ? 'Region' : 'Bölge'}</label>
+              <select class="select" onchange="patchAcc('${esc(a._id)}',{platform:this.value})">
+                ${Object.entries(REGION_META).map(([p, meta]) =>
+                  `<option value="${p}" ${(a.platform||'TR1').toUpperCase()===p?'selected':''}>${esc(meta.full)}</option>`
+                ).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">${en ? 'Game' : 'Oyun'}</label>
+              <select class="select" onchange="patchAcc('${esc(a._id)}',{game:this.value})">
+                ${[['lol','LoL'],['valorant','Valorant'],['tft','TFT'],['cs2','CS2'],['albion','Albion'],['dota2','Dota 2'],['other','Diğer']].map(([k,v]) =>
+                  `<option value="${k}" ${(a.game||'lol').toLowerCase()===k?'selected':''}>${v}</option>`
+                ).join('')}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">${en ? 'Category' : 'Kategori'}</label>
+              <select class="select" onchange="patchAcc('${esc(a._id)}',{category:this.value})">
+                <option value="">${en ? 'Uncategorized' : 'Kategorisiz'}</option>
+                ${state.categories.map(c => `<option value="${esc(c.name)}" ${a.category===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label">${en ? 'Rank / Tier' : 'Derece / Lig'}</label>
+              <input class="input mono" value="${esc(a.rank||'UNRANKED')}" onchange="patchAcc('${esc(a._id)}',{rank:this.value})">
+            </div>
+            <div class="field">
+              <label class="field-label">${en ? 'Level' : 'Seviye'}</label>
+              <input class="input mono" type="number" value="${a.level||0}" onchange="patchAcc('${esc(a._id)}',{level:parseInt(this.value)||0})">
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label">${en ? 'Notes' : 'Not'}</label>
+            <textarea class="textarea" placeholder="${en ? 'Add notes...' : 'Hesap notu ekle...'}" onchange="patchAcc('${esc(a._id)}',{notes:this.value})">${esc(a.notes||'')}</textarea>
+          </div>
+          <div class="switch-row">
+            <div>
+              <div style="font-size:12.5px;font-weight:600">CS2 Kasa Takibi</div>
+              <div class="acc-meta">${en ? 'Include in Case Center' : 'Haftalık drop listesine ekle'}</div>
+            </div>
+            <button class="switch ${csTracked?'on':''}" onclick="patchAcc('${esc(a._id)}',{csDropTracked:${!csTracked}})"><span></span></button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="stat-row">
+          <div class="stat-box">
+            <div style="display:flex;align-items:center;gap:11px">
+              ${rankEmblemHtml(soloTitle, 44, a.game)}
+              <div style="min-width:0;flex:1">
+                <div class="kpi-label">${en ? 'Ranked Solo / Duo' : 'Derece / Lig'}</div>
+                <div class="v mono" style="color:${rankColor(soloTitle)};font-size:14.5px">${esc(soloTitle)}</div>
+                <div class="s">${esc(soloSub)}</div>
+              </div>
+            </div>
+            ${soloWr !== null ? `<div class="wl-bar" style="margin-top:8px"><div class="wl-fill" style="width:${soloWr}%;background:${soloWr>=50?'var(--green)':'var(--red)'}"></div></div>` : ''}
+          </div>
+          <div class="stat-box">
+            <div class="kpi-label">${en ? 'Recent Win Rate' : 'Son Maçlar WR'}</div>
+            <div class="v mono" style="color:${matches.length?(wr>=50?'var(--green)':'var(--red)'):'var(--muted)'}">${wr}%</div>
+            <div class="s">${wins} Galibiyet · ${matches.length - wins} Bozgun</div>
+            ${matches.length ? `<div class="wl-bar" style="margin-top:8px"><div class="wl-fill" style="width:${wr}%;background:${wr>=50?'var(--green)':'var(--red)'}"></div></div>` : ''}
+          </div>
+          <div class="stat-box">
+            <div class="kpi-label">${en ? 'Average KDA' : 'Ortalama KDA'}</div>
+            <div class="v mono">${avgK} / <span style="color:var(--red)">${avgD}</span> / ${avgA}</div>
+            <div class="s">${kdaR}</div>
+          </div>
+        </div>
+
+        <div class="match-card">
+          <div class="match-head">
+            <span class="nav-label" style="padding:0">${en ? 'RECENT MATCHES' : 'SON MAÇLAR'}</span>
+            <button class="btn btn-secondary btn-sm" ${syncing?'disabled':''} onclick="syncOne('${esc(a._id)}')">${ICONS.sync}${en ? 'Refresh' : 'Maçları Güncelle'}</button>
+          </div>
+          ${matches.length === 0
+            ? `<div style="padding:38px;text-align:center;color:var(--muted)">${en ? 'No matches cached. Click Sync API to fetch.' : 'Henüz kayıtlı maç yok. Çekmek için Senkronize Et butonuna tıkla.'}</div>`
+            : matches.map(m => {
+                const dur = m.gameDuration || 0;
+                const mins = Math.floor(dur/60), secs = String(dur%60).padStart(2,'0');
+                const csMin = dur > 60 ? ((m.cs||0)/(dur/60)).toFixed(1) : '0.0';
+                const ch = m.championName || '?';
+                const lane = (m.lane && m.lane !== 'NONE') ? m.lane : (m.role || '');
+                return `<div class="match-row ${m.win?'win':'loss'}">
+                  <div style="display:flex;align-items:center;gap:14px">
+                    <div style="width:68px">
+                      <div style="font-weight:700;font-size:12px;color:${m.win?'var(--green)':'var(--red)'}">${m.win?(en?'Victory':'Zafer'):(en?'Defeat':'Bozgun')}</div>
+                      <div class="acc-meta mono">${mins}m ${secs}s</div>
+                    </div>
+                    <div class="champ-badge">
+                      <img src="${DDRAGON}/img/champion/${esc(ch)}.png" onerror="this.remove();this.parentNode.textContent='${esc(ch.slice(0,2).toUpperCase())}'">
+                    </div>
+                    <div>
+                      <div class="mono" style="font-weight:700;font-size:13.5px">${m.kills||0} / <span style="color:var(--red)">${m.deaths||0}</span> / ${m.assists||0}</div>
+                      <div class="acc-meta">${esc(ch)} · ${m.cs||0} CS (${csMin}/dk)</div>
+                    </div>
+                  </div>
+                  ${lane ? `<span class="pill pill-archived mono">${esc(lane)}</span>` : ''}
+                </div>`;
+              }).join('')
+          }
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCases() {
+  const en = lang === 'en';
+  const weeks = getRecentWeeks();
+  const tracked = state.accounts.filter(isCs2Tracked);
+  const claimed = tracked.filter(a => !!getDropForWeek(a, weeks[0].key)).length;
+  const pct = tracked.length ? Math.round(claimed / tracked.length * 100) : 0;
+
+  return `
+    <div class="page-header">
+      <div>
+        <div class="eyebrow" style="color:var(--amber)">COUNTER-STRIKE 2</div>
+        <div class="page-title">${en ? 'Case Center' : 'Kasa Merkezi'}</div>
+        <div class="page-sub">${en ? 'Resets Wednesday 01:00 UTC · Next reset in' : 'Her Çarşamba 04:00 TSİ sıfırlanır · Kalan süre:'} <strong class="mono" style="color:#fff">${timeUntilReset()}</strong></div>
+      </div>
+      <div class="actions">
+        <select class="select" style="width:210px" onchange="selectedCase=this.value">
+          ${CS2_CASES.map(c => `<option value="${esc(c)}" ${selectedCase===c?'selected':''}>${esc(c)}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:650">${en ? 'Weekly Progress' : 'Bu Hafta İlerleme'}</span>
+        <span class="mono" style="color:var(--green);font-weight:750">${claimed} / ${tracked.length} (${pct}%)</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="case-table">
+        <thead>
+          <tr>
+            <th>${en ? 'Account' : 'Hesap'}</th>
+            ${weeks.map(w => `<th>${w.short}<div style="font-size:9.5px;font-weight:500;text-transform:none;margin-top:2px;color:var(--muted)">${w.range}</div></th>`).join('')}
+            <th style="text-align:right">${en ? 'Total' : 'Toplam'}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tracked.length === 0
+            ? `<tr><td colspan="6" style="text-align:center;padding:38px;color:var(--muted)">${en ? 'No accounts tracked. Enable CS2 tracking in any Account Detail.' : 'Takip edilen hesap yok. Herhangi bir hesabın detayından CS2 Kasa Takibini açabilirsin.'}</td></tr>`
+            : tracked.map(a => `<tr>
+                <td style="font-weight:650;color:#fff;cursor:pointer" onclick="openDetail('${esc(a._id)}')">${esc(a.riotId)}</td>
+                ${weeks.map(w => {
+                  const rec = getDropForWeek(a, w.key);
+                  if (rec) {
+                    return `<td><button class="btn btn-sm" style="background:var(--green-bg);color:var(--green);border-color:var(--green-bd)" onclick="toggleDrop('${esc(a._id)}','${w.key}','${w.range}',${w.isCurrent},false)" title="Geri almak için tıkla">${ICONS.check}${esc(rec.caseName.slice(0,16))}</button></td>`;
+                  }
+                  return `<td><button class="btn btn-sm ${w.isCurrent?'btn-primary':'btn-secondary'}" onclick="toggleDrop('${esc(a._id)}','${w.key}','${w.range}',${w.isCurrent},true)">${w.isCurrent?(en?'Claim':'Alındı'):'+'}</button></td>`;
+                }).join('')}
+                <td class="mono" style="text-align:right;color:var(--text-2);font-weight:600">${a.csTotalDrops||0}</td>
+              </tr>`).join('')
+          }
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderSettings() {
+  const en = lang === 'en';
+  const hasKey = !!(state.apiKey && state.apiKey.trim());
+  return `
+    <div class="page-header">
+      <div>
+        <div class="eyebrow">KONFİGÜRASYON</div>
+        <div class="page-title">${en ? 'Settings & API' : 'Ayarlar & API'}</div>
+        <div class="page-sub">${en ? 'Riot API key, local JSON store, categories and platforms.' : 'Riot API anahtarı, yerel JSON veri deposu, kategoriler ve platformlar.'}</div>
+      </div>
+    </div>
+
+    <div class="form-stack" style="max-width:760px">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span class="nav-label" style="padding:0">RIOT GAMES API KEY</span>
+          <span class="pill ${hasKey?'pill-active':'pill-level'}">${hasKey?(en?'Configured':'Kayıtlı'):(en?'Not set':'Girilmedi')}</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <input class="input mono" id="api-key-inp" type="password" value="${esc(state.apiKey||'')}" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+          <button class="btn btn-primary" onclick="saveApiKey()">${en ? 'Verify & Save' : 'Doğrula & Kaydet'}</button>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div>
+          <div class="nav-label" style="padding:0;margin-bottom:6px">${en ? 'LOCAL JSON STORE' : 'YEREL JSON VERİ DEPOSU'}</div>
+          <div class="mono" style="font-size:12px;color:#fff">${esc(state.dbStats.path)}</div>
+          <div class="acc-meta" style="margin-top:4px">${state.dbStats.sizeKB} KB · ${state.dbStats.totalRecords} kayıt</div>
+        </div>
+        <button class="btn btn-secondary" onclick="callCpp('open_data_dir')">${ICONS.folder}${en ? 'Open Folder' : 'Klasörü Aç'}</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="nav-label" style="padding:0;margin-bottom:10px">${en ? 'CATEGORIES' : 'KATEGORİLER'}</div>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <input class="input" id="new-cat" placeholder="${en?'New category...':'Yeni kategori...'}">
+            <button class="btn btn-primary" onclick="addCategory()">${en?'Add':'Ekle'}</button>
+          </div>
+          <div class="form-stack" style="gap:6px">
+            ${state.categories.map(c => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;background:var(--elevated);border:1px solid var(--border);border-radius:9px">
+              <span>${esc(c.name)}</span>
+              <button class="btn btn-secondary btn-icon-sm" onclick="delCategory('${esc(c._id)}')">×</button>
+            </div>`).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="nav-label" style="padding:0;margin-bottom:10px">${en ? 'PLATFORMS' : 'PLATFORMLAR'}</div>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <input class="input" id="new-plat" placeholder="${en?'New platform...':'Yeni platform...'}">
+            <button class="btn btn-primary" onclick="addPlatform()">${en?'Add':'Ekle'}</button>
+          </div>
+          <div class="form-stack" style="gap:6px">
+            ${state.platforms.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 11px;background:var(--elevated);border:1px solid var(--border);border-radius:9px">
+              <span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(p.color||'#6366f1')}"></span>${esc(p.name)}</span>
+              ${!p.isDefault ? `<button class="btn btn-secondary btn-icon-sm" onclick="delPlatform('${esc(p._id)}')">×</button>` : ''}
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  updateAmbient();
+  renderSidebar();
+  const root = document.getElementById('view-root');
+  if (route === 'accounts') root.innerHTML = renderAccounts();
+  else if (route === 'detail') root.innerHTML = renderDetail();
+  else if (route === 'cases') root.innerHTML = renderCases();
+  else if (route === 'settings') root.innerHTML = renderSettings();
+}
+
+// Actions
+function openAddModal() { document.getElementById('add-modal').classList.add('open'); document.getElementById('m-riotid').focus(); }
+function closeAddModal() { document.getElementById('add-modal').classList.remove('open'); }
+async function submitAddAccount() {
+  const riotId = document.getElementById('m-riotid').value.trim();
+  if (!riotId) return toast('Hesap adı / Riot ID boş olamaz.', true);
+  const game = document.getElementById('m-game').value;
+  const acc = {
+    riotId, username: document.getElementById('m-user').value.trim(),
+    game, platform: document.getElementById('m-platform').value, status: 'available',
+    rank: document.getElementById('m-rank').value.trim() || 'UNRANKED',
+    level: parseInt(document.getElementById('m-level').value) || 0,
+    csDropTracked: game === 'cs2', matches: [], csDropHistory: [], csTotalDrops: 0
+  };
+  try {
+    const res = await callCpp('upsert_account', acc);
+    state = res.state; closeAddModal();
+    document.getElementById('m-riotid').value = ''; document.getElementById('m-user').value = '';
+    openDetail(res.account._id); toast(`${riotId} eklendi.`);
+  } catch (e) { toast(e.message, true); }
+}
+async function patchAcc(id, patch) {
+  const cur = state.accounts.find(a => a._id === id); if (!cur) return;
+  try { const res = await callCpp('upsert_account', { ...cur, ...patch }); state = res.state; render(); }
+  catch (e) { toast(e.message, true); }
+}
+async function deleteAccount(id) {
+  try { state = await callCpp('delete_account', { id }); route = 'accounts'; render(); toast('Hesap silindi.'); }
+  catch (e) { toast(e.message, true); }
+}
+async function syncOne(id) {
+  syncingIds.add(id); render();
+  try { state = await callCpp('sync_account', { id }); toast('Hesap senkronize edildi.'); }
+  catch (e) { toast(e.message, true); }
+  syncingIds.delete(id); render();
+}
+async function syncAll() {
+  batchSyncing = true; render();
+  try {
+    const res = await callCpp('sync_all'); state = res.state;
+    toast(`Senkronizasyon bitti: ${res.updated} güncel, ${res.errors} hata.`, res.errors > 0 && res.updated === 0);
+  } catch (e) { toast(e.message, true); }
+  batchSyncing = false; render();
+}
+async function toggleDrop(id, key, range, isCurrent, claim) {
+  const a = state.accounts.find(x => x._id === id); if (!a) return;
+  const hist = Array.isArray(a.csDropHistory) ? [...a.csDropHistory] : [];
+  let total = a.csTotalDrops || 0, lastAt = a.csLastDropAt || null, lastCase = a.csLastCaseName || '';
+  if (claim) {
+    const nowIso = new Date().toISOString();
+    const idx = hist.findIndex(h => h.weekKey === key);
+    if (idx >= 0) hist[idx] = { weekKey: key, weekLabel: range, caseName: selectedCase, claimedAt: nowIso };
+    else { hist.unshift({ weekKey: key, weekLabel: range, caseName: selectedCase, claimedAt: nowIso }); total++; }
+    if (isCurrent) { lastAt = nowIso; lastCase = selectedCase; }
+  } else {
+    const before = hist.length, f = hist.filter(h => h.weekKey !== key);
+    if (f.length < before && total > 0) total--;
+    hist.length = 0; hist.push(...f);
+    if (isCurrent) { lastAt = null; lastCase = ''; }
+  }
+  await patchAcc(id, { csDropHistory: hist, csTotalDrops: total, csLastDropAt: lastAt, csLastCaseName: lastCase });
+}
+async function saveApiKey() {
+  const key = document.getElementById('api-key-inp').value.trim();
+  try { state = await callCpp('verify_save_api_key', { key }); render(); toast('Riot API anahtarı doğrulandı ve kaydedildi.'); }
+  catch (e) { toast(e.message, true); }
+}
+async function addCategory() {
+  const inp = document.getElementById('new-cat'); if (!inp.value.trim()) return;
+  state = await callCpp('add_category', { name: inp.value.trim() }); inp.value = ''; render();
+}
+async function delCategory(id) { state = await callCpp('delete_category', { id }); render(); }
+async function addPlatform() {
+  const inp = document.getElementById('new-plat'); if (!inp.value.trim()) return;
+  state = await callCpp('add_platform', { name: inp.value.trim(), color: '#6366f1' }); inp.value = ''; render();
+}
+async function delPlatform(id) { state = await callCpp('delete_platform', { id }); render(); }
+function copyText(text, label, id = null) {
+  navigator.clipboard.writeText(text).then(() => {
+    copiedId = id; render();
+    toast(`${label} giriş adı kopyalandı.`);
+    setTimeout(() => { if (copiedId === id) { copiedId = null; render(); } }, 1400);
+  });
+}
+function openLog(riotId, platform) {
+  const map = { TR1:'tr', EUW1:'euw', EUN1:'eune', NA1:'na', KR:'kr' };
+  const reg = map[(platform||'').toUpperCase()] || 'euw';
+  const slug = encodeURIComponent((riotId||'').replace('#','-'));
+  callCpp('open_url', { url: `https://www.leagueofgraphs.com/summoner/${reg}/${slug}` });
+}
+
+// Fetch latest live DataDragon patch version so brand-new profile icons (7000+) & champions always load
+fetch('https://ddragon.leagueoflegends.com/api/versions.json')
+  .then(r => r.ok ? r.json() : null)
+  .then(v => { if (Array.isArray(v) && v[0]) { DDRAGON = `https://ddragon.leagueoflegends.com/cdn/${v[0]}`; render(); } })
+  .catch(() => {});
+
+Promise.all([callCpp('get_rank_icons'), callCpp('get_state')]).then(([icons, s]) => {
+  RANK_ICONS = icons || {};
+  state = s;
+  render();
+});
+</script>
+</body>
+</html>
