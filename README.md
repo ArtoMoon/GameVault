@@ -1,183 +1,120 @@
 <div align="center">
 
-  <img src="public/logo.png" width="128" height="128" alt="GameVault Logo" style="border-radius: 28px; box-shadow: 0 10px 40px rgba(139, 92, 246, 0.45);" />
+  <img src="public/logo.png" width="112" height="112" alt="GameVault Logo" />
 
-  # 🎮 GameVault
+  # GameVault
 
-  **The Ultimate Lightweight Desktop Command Center & Alt-Account Manager for Gamers.**
+  **Ultra-Lightweight Native C++20 Desktop Gaming Account Manager & Command Center.**
 
-  [![GitHub Release](https://img.shields.io/badge/Release-v0.4.2-8b5cf6?style=for-the-badge&logo=github)](https://github.com/ArtoMoon/GameVault/releases/latest)
-  [![Tauri v2](https://img.shields.io/badge/Tauri-v2-FFC131?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app/)
-  [![Rust](https://img.shields.io/badge/Rust-2024-DEA584?style=for-the-badge&logo=rust&logoColor=black)](https://www.rust-lang.org/)
-  [![Next.js](https://img.shields.io/badge/Next.js-16.3.4-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
-  [![SQLite](https://img.shields.io/badge/SQLite-WAL_Local_Engine-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-  [![MongoDB](https://img.shields.io/badge/MongoDB-Optional_Sync-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
-  [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+  [![GitHub Release](https://img.shields.io/badge/Release-v0.5.0-6366f1?style=for-the-badge&logo=github)](https://github.com/ArtoMoon/GameVault/releases/latest)
+  [![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)](https://isocpp.org/)
+  [![Windows](https://img.shields.io/badge/Windows-10%2F11_x64-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/ArtoMoon/GameVault/releases/latest)
+  [![Setup Size](https://img.shields.io/badge/Setup-1.21_MB-34d399?style=for-the-badge)](https://github.com/ArtoMoon/GameVault/releases/latest)
+  [![License](https://img.shields.io/badge/License-MIT-94a3b8?style=for-the-badge)](LICENSE)
 
   <p align="center">
-    Track, categorize, and manage your gaming accounts from a unified single-screen vault with live API stats, zero-setup local SQLite storage, and dynamic platform presets across <b>Riot Games</b>, <b>Albion Online</b>, <b>Steam</b>, <b>Epic Games</b>, and custom gaming platforms.
+    Track, filter, sort, and synchronize your gaming accounts across <b>Riot Games</b>, <b>Steam (CS2)</b>, <b>Albion Online</b>, and custom platforms — powered by a single native <b>C++20</b> executable with zero Node.js, zero Electron, and atomic local JSON storage.
   </p>
 
   <p align="center">
-    <a href="https://github.com/ArtoMoon/GameVault/releases/latest"><b>📥 Download GameVault v0.4.2 Setup (.exe)</b></a> •
-    <a href="#-whats-new-in-v042">What's New in v0.4.2</a> •
-    <a href="#-key-features">Key Features</a> •
-    <a href="#-getting-started-development">Development</a>
+    <a href="https://github.com/ArtoMoon/GameVault/releases/latest"><b>📥 Download v0.5.0 Setup (1.21 MB)</b></a> •
+    <a href="#-preview">Preview</a> •
+    <a href="#-whats-new-in-v050">What's New</a> •
+    <a href="#-build-from-source-c20">Build from Source</a>
   </p>
 
 </div>
 
 ---
 
-## 🚀 What's New in v0.4.2
+## 🖼️ Preview
 
-* **⚡ Zero-Setup Embedded SQLite Engine (WAL Mode):** GameVault now uses Node's built-in `node:sqlite` (`%APPDATA%\GameVault\gamevault.sqlite`) by default—no external database installation required!
-* **🔄 Optional MongoDB & 1-Click Migration:** Prefer MongoDB or MongoDB Atlas? Toggle between **Local SQLite** and **MongoDB** anytime from Settings, or migrate all existing MongoDB records into local SQLite with a single click.
-* **🏷️ Unified Single-Screen Platform Vault + Inline Categories:** Clicking a platform opens directly into a unified accounts dashboard with an always-visible **Category Bar** and inline **`+ Kategori Ekle`** creator—no intermediate sub-game screens.
-* **⬆️ 1-Click In-App Auto-Updater:** Automatically checks GitHub Releases on launch and downloads & launches the new Windows Setup `.exe` directly from the sidebar with 1 click.
-* **📥 System Tray & Background Mode:** Enable *"Minimize to System Tray on Close"* in Settings to keep GameVault running quietly in the Windows notification area.
-* **🔒 Dedicated Dynamic Port (`47310+`) & Health Signature Verification:** Never conflicts with local development servers on port `3000`.
-* **✨ Glassmorphic Dark UI v2:** Redesigned with collapsible sidebar navigation, ambient glow cards, segmented controls, and high-density account views.
+<div align="center">
+  <img src="docs/screenshots/dashboard-demo.png" alt="GameVault v0.5.0 Dashboard Preview" width="100%" />
+</div>
 
 ---
 
-## ⚡ Why GameVault? (Tauri v2 Architecture)
+## 🚀 What's New in v0.5.0
 
-GameVault is built on a modern, ultra-optimized **Tauri v2 + Rust + Embedded SQLite** desktop engine:
-
-| Benchmark | Traditional Clients (Electron) | 🎮 **GameVault (Tauri v2)** |
-|---|---|---|
-| **Setup File Size** | ⚠️ ~185 MB | ⚡ **~35 MB (80% smaller!)** |
-| **Database Requirement** | ❌ External DB / Heavy Service | ✅ **Zero-Setup Embedded SQLite (WAL)** |
-| **Installation Speed** | ⏳ 1–2 minutes | 🚀 **Under 3 seconds** |
-| **Idle Memory (RAM)** | ❌ 250 MB – 400 MB | 🛡️ **~45 MB – 65 MB** |
-| **Gaming Performance** | Can cause micro-stutters / FPS drops | **Zero impact on in-game FPS** |
-
----
-
-## 🌟 Key Features
-
-### 🗄️ 1. Hybrid Database Engine (Embedded SQLite + Optional MongoDB)
-* **Instant Local SQLite Storage:** Runs out-of-the-box with `node:sqlite` in `WAL` (Write-Ahead Logging) mode stored safely in `%APPDATA%\GameVault\gamevault.sqlite`.
-* **1-Click MongoDB to SQLite Migration:** Automatically detects and imports accounts, platforms, categories, and settings from local MongoDB databases (`test`, `mylol`, `gamevault`).
-* **Optional MongoDB Mode:** Connect to a local MongoDB instance or remote MongoDB Atlas cluster whenever you want cloud/network sync.
-
-### 🏷️ 2. Unified Platform Dashboard & Inline Category System
-* **Single-Screen Platform View:** Entering any platform (e.g., **Riot Games**, **Albion Online**, **Steam**) takes you straight to all accounts in that platform without extra intermediate screens.
-* **Inline Category Creator (`+ Kategori Ekle`):** Create custom categories with custom icons (`⭐`, `⚡`, `🏆`, `🎯`, `🔥`, `💎`) and accent colors directly from the category bar, or manage them in bulk.
-* **Multi-View Account Table:** Switch seamlessly between **Grid Cards**, **Compact Grid**, **Horizontal List**, and **Minimal Table** views.
-
-### 🔴 3. Riot Games & League of Legends Live Tracking
-* **Riot ID Integration:** Synchronize summoners using `GameName#TAG`.
-* **Live Competitive Metrics:** Solo/Duo & Flex ranks, LP, win rates, and match history analytics.
-* **Multi-Region Support:** TR, EUW, EUNE, NA, KR, and all official Riot server clusters with automatic rate-limit safety.
-
-### 🛡️ 4. Albion Online Live API Synchronization
-* **API Key-Free Lookup:** Instant character verification via Albion Online's official public gameinfo & killboard APIs across **Europe**, **Americas**, and **Asia** servers.
-* **Live Combat & Fame Metrics:** Synchronizes **Total Lifetime Fame**, **PvP Kill Fame**, **PvE Fame**, **Guild**, **Alliance**, and character avatars.
-
-### 🖥️ 5. Native Desktop Experience
-* **System Tray Integration:** Left-click the tray icon to restore the window immediately, or use the right-click native tray menu (*GameVault'u Aç* / *Tamamen Çıkış Yap*).
-* **1-Click Update Installer:** Notifies you when a new release is published on GitHub and installs it automatically.
-* **Dual-Language Support (TR / EN):** Instant toggle between Turkish (🇹🇷) and English (🇬🇧).
+- **⚡ Pure C++20 Native Rewrite:** Completely removed Node.js, Next.js, React, and Electron. Ships as a single **1.43 MB** standalone binary (**1.21 MB** NSIS installer) with **39% lower Private RAM** usage.
+- **🎨 Modern Obsidian UI:** Per-platform ambient aurora glow, bespoke SVG iconography, Windows 11 dark titlebar (`DWMWA_USE_IMMERSIVE_DARK_MODE`), and **Grid Cards / List** view toggle.
+- **🏅 Embedded Rank Emblems & Live Profile Icons:** All 10 official LoL rank emblems (`Iron` → `Challenger`) are embedded inside the `.exe`; live DataDragon + CommunityDragon fallback ensures brand-new summoner icons (`7000+`) always load.
+- **🔎 Smart Filtering & Sorting:**
+  - Server/Region chips (`TR`, `EUW`, `EUNE`, `NA`, `EUROPE`, etc.) with colored region badges
+  - Status tabs (`All / Active / Available / Leveling / Archived`)
+  - Category filter & sorting (`Rank`, `Level`, `Name`, `Recent`) + `Ctrl+K` quick search
+- **📦 CS2 Weekly Case Center:** Wednesday `01:00 UTC` (`04:00 TRT`) reset countdown, progress bar, and 4-week claim matrix.
+- **💾 Atomic Local JSON Store:** Zero-setup portable data stored in `%APPDATA%\GameVault\gamevault.json`.
 
 ---
 
-## 📥 Download Windows Installer (.exe)
+## 📊 Performance Comparison (v0.4.x vs v0.5.0 C++20)
 
-Get the latest **GameVault Windows Setup** directly from GitHub Releases:
-
-👉 **[Download GameVault v0.4.2 Windows Setup (.exe)](https://github.com/ArtoMoon/GameVault/releases/latest)**
-
-*(Includes embedded local SQLite database, desktop shortcut, system tray support, and Windows uninstaller).*
+| Metric | Legacy v0.4.x (Tauri + Node + Next.js) | **GameVault v0.5.0 (Native C++20)** | Improvement |
+| --- | ---: | ---: | --- |
+| **Installed Disk Size** | 158.15 MB | **1.43 MB** (`1.21 MB` Setup) | **~110× smaller** |
+| **Background Node.js Server** | 123.1 MB Private RAM | **None (Removed)** | **−123.1 MB** |
+| **Total Private RAM** | 415.8 MB | **253.7 MB** | **−39% RAM** |
+| **Startup** | Local HTTP server boot | **Instant** | **0 local ports** |
 
 ---
 
-## 🛠️ Getting Started (Development)
+## 📥 Download (Windows x64)
+
+Get the latest release directly from GitHub:
+
+- 👉 **[GameVault-Setup-0.5.0.exe](https://github.com/ArtoMoon/GameVault/releases/latest)** *(1.21 MB — Recommended, includes Desktop & Start Menu shortcuts, Uninstaller, and auto-cleans legacy v0.4.x files)*
+- 👉 **[GameVault-Portable-0.5.0.exe](https://github.com/ArtoMoon/GameVault/releases/latest)** *(1.43 MB — Standalone portable `.exe`, no installation needed)*
+
+---
+
+## 🛠️ Build from Source (C++20)
 
 ### Prerequisites
-* [Node.js](https://nodejs.org/) (v22.5+ recommended for built-in `node:sqlite`)
-* [Yarn](https://yarnpkg.com/)
-* [Rust & Cargo](https://rustup.rs/) (MSVC toolchain: `rustup default stable-x86_64-pc-windows-msvc`)
-* [Visual Studio C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (`Desktop development with C++`)
+- Windows 10/11 x64 with Microsoft Edge WebView2 Runtime (pre-installed on Windows 11)
+- [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) (`Desktop development with C++`)
+- `CMake` (3.20+) & `Ninja`
+- Optional: [NSIS](https://nsis.sourceforge.io/) (`makensis`) to build the Setup `.exe`
 
-### 1. Clone the Repository
-```bash
-git clone https://github.com/ArtoMoon/GameVault.git
-cd GameVault
+### Build Steps
+```powershell
+cd gamevault-cpp
+
+# Configure & build release binary (MSVC 2022 x64 Developer Prompt)
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+
+# Optional: build Windows Setup installer
+makensis installer.nsi
 ```
 
-### 2. Install Dependencies
-```bash
-yarn install
-```
-
-### 3. Run Desktop Development Mode (Tauri)
-```bash
-yarn tauri:dev
-```
-*(No `.env.local` or MongoDB setup required—GameVault automatically initializes its local SQLite database on first launch).*
-
-### 4. Build Windows Setup (.exe) & Publish Release
-```bash
-# Build installer only
-yarn tauri:build
-
-# Build installer and publish to GitHub Releases
-yarn release:all
-```
-The optimized NSIS setup installer will be generated at:
-```text
-src-tauri/target/release/bundle/nsis/GameVault_0.4.2_x64-setup.exe
-```
+Outputs:
+- Native executable: `gamevault-cpp/build/GameVault.exe`
+- Windows Setup installer: `gamevault-cpp/dist/GameVault-Setup-0.5.0.exe`
 
 ---
 
-## 📁 Repository Structure
+## 📁 Project Structure
 
 ```text
-├── app/
-│   ├── accounts/[id]/          # Detailed account analytics & match history
-│   ├── actions/                # Next.js Server Actions (accounts, platforms, categories, settings)
-│   ├── api/                    # API Route Handlers (/api/health, /api/update-check, /api/sync-accounts)
-│   ├── platform/[platform]/    # Unified single-screen Platform & Category Accounts Vault
-│   ├── globals.css             # Glassmorphic Dark Design System v2 tokens & utilities
-│   ├── layout.tsx              # Root layout with collapsible Sidebar & Providers
-│   └── page.tsx                # Landing Dashboard with live stats & platform cards
-├── components/                 # Reusable UI Components
-│   ├── Sidebar.tsx             # Collapsible app sidebar, 1-click updater & language toggle
-│   ├── GameAccountsView.tsx    # Unified platform accounts dashboard + inline category creator
-│   ├── AccountTable.tsx        # Multi-mode account browser (Grid, Compact, List, Table)
-│   ├── AccountCard.tsx         # Account card with live sync & status actions
-│   ├── OnboardingModal.tsx     # Settings modal (SQLite/MongoDB engine, System Tray, API Keys)
-│   ├── CategoryManagerModal.tsx# Category creation & management modal
-│   └── PlatformManagerModal.tsx# Platform presets, custom ordering & editor
-├── frontend-dist/              # Splash loader with Tauri server discovery
-├── lib/
-│   ├── db/
-│   │   ├── sqlite.ts           # Embedded node:sqlite WAL database engine
-│   │   ├── hybridModel.ts      # Mongoose-compatible hybrid model proxy (SQLite + MongoDB)
-│   │   └── mongoose.ts         # Engine switcher & 1-click MongoDB->SQLite migrator
-│   ├── desktop.ts              # Tauri v2 client commands (System Tray, Auto-Updater)
-│   ├── i18n/                   # Language Context & Dictionary (TR / EN)
-│   └── riot/                   # Riot Games API client
-├── models/                     # Data Models (Account, Platform, Category, Setting)
-├── scripts/
-│   ├── migrate-mongo-to-sqlite.cjs # CLI utility to migrate local MongoDB data to SQLite
-│   ├── prepare-standalone.cjs  # Next.js standalone dereferencing & bundling
-│   ├── prepare-tauri.cjs       # Node.js runtime preparation for Tauri sidecar
-│   └── publish-release.mjs     # Automated GitHub Release uploader
-└── src-tauri/                  # Tauri v2 native Rust backend, System Tray & Updater
+gamevault-cpp/
+├── CMakeLists.txt      # MSVC C++20 + static WebView2 + WinHTTP build config
+├── installer.nsi       # NSIS LZMA Windows Setup script (TR / EN)
+└── src/
+    ├── main.cpp        # Win32 dark window, WebView2 COM host, async API threads
+    ├── store.hpp       # Atomic local JSON store (%APPDATA%\GameVault\gamevault.json)
+    ├── api.hpp         # Native WinHTTP Riot Games API & Albion Online API client
+    ├── app.rc          # Embedded icon, ui.html, and 10 official rank PNG emblems
+    └── ui.html         # Self-contained modern Obsidian UI (0 CDN, 0 React)
 ```
 
 ---
 
 ## ⚖️ Legal Disclaimer
 
-*GameVault is an independent third-party tool and is not affiliated with, endorsed by, or sponsored by Riot Games, Sandbox Interactive (Albion Online), Valve (Steam), Epic Games, Blizzard Entertainment, or any other game publisher. All trademarks and registered trademarks belong to their respective owners.*
-
----
+*GameVault is an independent third-party tool and is not affiliated with, endorsed by, or sponsored by Riot Games, Sandbox Interactive (Albion Online), Valve (Steam), or any other game publisher. All trademarks belong to their respective owners.*
 
 ## 📝 License
 
-This project is licensed under the [MIT License](LICENSE).
+Licensed under the [MIT License](LICENSE).
