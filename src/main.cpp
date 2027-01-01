@@ -131,6 +131,30 @@ static ICoreWebView2* g_webview = nullptr;
 static gv::JsonStore* g_store = nullptr;
 static std::mutex g_store_mtx;
 
+static bool copy_to_clipboard(HWND hwnd, const std::string& utf8) {
+    std::wstring wide = gv::to_wide(utf8);
+    if (!OpenClipboard(hwnd)) return false;
+    EmptyClipboard();
+    size_t bytes = (wide.size() + 1) * sizeof(wchar_t);
+    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    if (!hMem) {
+        CloseClipboard();
+        return false;
+    }
+    void* ptr = GlobalLock(hMem);
+    if (ptr) {
+        memcpy(ptr, wide.c_str(), bytes);
+        GlobalUnlock(hMem);
+        SetClipboardData(CF_UNICODETEXT, hMem);
+    } else {
+        GlobalFree(hMem);
+        CloseClipboard();
+        return false;
+    }
+    CloseClipboard();
+    return true;
+}
+
 static void post_json_to_ui(const json& j) {
     if (!g_hwnd) return;
     auto* s = new std::string(j.dump());
@@ -190,6 +214,10 @@ static void handle_message(const std::string& raw_json) {
         auto url = gv::to_wide(payload.value("url", ""));
         if (!url.empty()) ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
         reply_ok(json{});
+    } else if (action == "copy_text") {
+        std::string txt = payload.value("text", "");
+        if (copy_to_clipboard(g_hwnd, txt)) reply_ok(json{{"copied", true}});
+        else reply_err("Panoya kopyalanamadı.");
     } else if (action == "verify_save_api_key") {
         std::string key = payload.value("key", "");
         std::thread([key, reply_ok, reply_err]() {

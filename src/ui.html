@@ -998,7 +998,7 @@ function renderAccounts() {
                 ${regionBadgeHtml(a.platform, false)}
               </div>
               <div style="display:flex;gap:5px">
-                ${a.username ? `<button class="btn btn-secondary btn-sm" style="${isCopied?'color:var(--green);border-color:var(--green-bd)':''}" onclick="event.stopPropagation();copyText('${esc(a.username)}','${esc(a.riotId)}','${esc(a._id)}')">${isCopied?ICONS.check:ICONS.copy}${isCopied?(en?'Copied':'Alındı'):(en?'Copy':'Kopyala')}</button>` : ''}
+                ${a.username ? `<button class="btn btn-secondary btn-sm" style="${isCopied?'color:var(--green);border-color:var(--green-bd)':''}" onclick="event.stopPropagation();copyAccLogin('${esc(a._id)}')">${isCopied?ICONS.check:ICONS.copy}${isCopied?(en?'Copied':'Alındı'):(en?'Copy':'Kopyala')}</button>` : ''}
                 <button class="btn btn-secondary btn-icon-sm" title="${en?'Sync':'Senkronize Et'}" onclick="event.stopPropagation();syncOne('${esc(a._id)}')">
                   <span style="display:inline-flex" class="${isSync?'spin':''}">${ICONS.sync}</span>
                 </button>
@@ -1040,7 +1040,7 @@ function renderAccounts() {
             </div>
             <div>${statusBadge(a.status)}</div>
             <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
-              ${a.username ? `<button class="btn btn-secondary btn-sm" style="${isCopied?'color:var(--green);border-color:var(--green-bd)':''}" onclick="event.stopPropagation();copyText('${esc(a.username)}','${esc(a.riotId)}','${esc(a._id)}')">${isCopied?ICONS.check:ICONS.copy}${isCopied?(en?'Copied':'Alındı'):(en?'Copy':'Kopyala')}</button>` : ''}
+              ${a.username ? `<button class="btn btn-secondary btn-sm" style="${isCopied?'color:var(--green);border-color:var(--green-bd)':''}" onclick="event.stopPropagation();copyAccLogin('${esc(a._id)}')">${isCopied?ICONS.check:ICONS.copy}${isCopied?(en?'Copied':'Alındı'):(en?'Copy':'Kopyala')}</button>` : ''}
               <button class="btn btn-secondary btn-icon-sm" onclick="event.stopPropagation();syncOne('${esc(a._id)}')">
                 <span style="display:inline-flex" class="${isSync?'spin':''}">${ICONS.sync}</span>
               </button>
@@ -1223,7 +1223,7 @@ function renderDetail() {
             <div style="display:flex;gap:6px">
               <input class="input mono" type="${showSecret?'text':'password'}" value="${esc(a.username||'')}" onchange="patchAcc('${esc(a._id)}',{username:this.value})">
               <button class="btn btn-secondary btn-icon" style="height:35px" title="Göster/Gizle" onclick="showSecret=!showSecret;render()">${ICONS.eye}</button>
-              <button class="btn btn-secondary btn-icon" style="height:35px" title="Kopyala" onclick="copyText('${esc(a.username||'')}','${esc(a.riotId)}','${esc(a._id)}')">${ICONS.copy}</button>
+              <button class="btn btn-secondary btn-icon" style="height:35px" title="Kopyala" onclick="copyAccLogin('${esc(a._id)}')">${ICONS.copy}</button>
             </div>
           </div>
           <div class="grid-2">
@@ -1560,12 +1560,17 @@ async function addPlatform() {
   state = await callCpp('add_platform', { name: inp.value.trim(), color: '#6366f1' }); inp.value = ''; render();
 }
 async function delPlatform(id) { state = await callCpp('delete_platform', { id }); render(); }
-function copyText(text, label, id = null) {
-  navigator.clipboard.writeText(text).then(() => {
+async function copyAccLogin(id) {
+  const a = state.accounts.find(x => x._id === id);
+  if (!a || !a.username) return toast('Kopyalanacak giriş adı yok.', true);
+  try {
+    await callCpp('copy_text', { text: a.username });
     copiedId = id; render();
-    toast(`${label} giriş adı kopyalandı.`);
+    toast(`${a.riotId} giriş adı kopyalandı.`);
     setTimeout(() => { if (copiedId === id) { copiedId = null; render(); } }, 1400);
-  });
+  } catch (e) {
+    toast(e.message || 'Panoya kopyalanamadı.', true);
+  }
 }
 function openLog(riotId, platform) {
   const map = { TR1:'tr', EUW1:'euw', EUN1:'eune', NA1:'na', KR:'kr' };
