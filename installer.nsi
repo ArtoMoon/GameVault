@@ -8,8 +8,8 @@ InstallDirRegKey HKCU "Software\GameVault" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
-!define MUI_ICON "..\build\icon.ico"
-!define MUI_UNICON "..\build\icon.ico"
+!define MUI_ICON "assets\icon.ico"
+!define MUI_UNICON "assets\icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\GameVault.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "GameVault'u şimdi başlat"

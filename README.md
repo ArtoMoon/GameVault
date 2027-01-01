@@ -1,6 +1,6 @@
 <div align="center">
 
-  <img src="public/logo.png" width="112" height="112" alt="GameVault Logo" />
+  <img src="assets/logo.png" width="112" height="112" alt="GameVault Logo" />
 
   # GameVault
 
@@ -79,8 +79,6 @@ Get the latest release directly from GitHub:
 
 ### Build Steps
 ```powershell
-cd gamevault-cpp
-
 # Configure & build release binary (MSVC 2022 x64 Developer Prompt)
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
@@ -90,17 +88,18 @@ makensis installer.nsi
 ```
 
 Outputs:
-- Native executable: `gamevault-cpp/build/GameVault.exe`
-- Windows Setup installer: `gamevault-cpp/dist/GameVault-Setup-0.5.0.exe`
+- Native executable: `build/GameVault.exe`
+- Windows Setup installer: `dist/GameVault-Setup-0.5.0.exe`
 
 ---
 
 ## 📁 Project Structure
 
 ```text
-gamevault-cpp/
 ├── CMakeLists.txt      # MSVC C++20 + static WebView2 + WinHTTP build config
 ├── installer.nsi       # NSIS LZMA Windows Setup script (TR / EN)
+├── assets/             # App icon, logo, and 10 official LoL rank emblems
+├── docs/screenshots/   # Demo screenshots
 └── src/
     ├── main.cpp        # Win32 dark window, WebView2 COM host, async API threads
     ├── store.hpp       # Atomic local JSON store (%APPDATA%\GameVault\gamevault.json)
@@ -108,6 +107,8 @@ gamevault-cpp/
     ├── app.rc          # Embedded icon, ui.html, and 10 official rank PNG emblems
     └── ui.html         # Self-contained modern Obsidian UI (0 CDN, 0 React)
 ```
+
+> Legacy Next.js / Tauri v2 source code is archived on the [`eski`](https://github.com/ArtoMoon/GameVault/tree/eski) branch.
 
 ---
 
